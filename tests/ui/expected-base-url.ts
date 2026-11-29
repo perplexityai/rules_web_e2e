@@ -1,1 +1,1 @@
-export const expectedBaseURL = 'http://localhost:1234'
+export const expectedBaseURL = 'http://localhost:1234';

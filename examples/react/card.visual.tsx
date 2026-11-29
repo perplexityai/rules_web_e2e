@@ -1,8 +1,9 @@
-import React from 'react'
-import type {ComponentVisualModule} from '@rules-web-e2e/vrt/visual'
-import {TestShell} from './shell'
+import type { ComponentVisualModule } from '@rules-web-e2e/vrt/visual';
+import React from 'react';
+
+import { TestShell } from './shell';
 export function Card() {
-  const [saved, setSaved] = React.useState(false)
+  const [saved, setSaved] = React.useState(false);
   return (
     <section
       style={{
@@ -15,25 +16,25 @@ export function Card() {
       <p>Compare components in a real browser.</p>
       <button onClick={() => setSaved(true)}>{saved ? 'Saved' : 'Save'}</button>
     </section>
-  )
+  );
 }
 
 const visualModule: ComponentVisualModule<React.ReactNode> = {
   id: 'Card',
   title: 'Card',
-  renderShell: children => <TestShell>{children}</TestShell>,
+  renderShell: (children) => <TestShell>{children}</TestShell>,
   visuals: [
     {
       visualId: 'saved',
       name: 'Saved',
       render: () => <Card />,
       beforeCapture: async () => {
-        document.querySelector('button')!.click()
-        await new Promise(requestAnimationFrame)
+        document.querySelector('button')!.click();
+        await new Promise(requestAnimationFrame);
       },
       getScreenshotElement: () => document.getElementById('card-root')!,
-      vrt: {screenshotName: 'card-saved'},
+      vrt: { screenshotName: 'card-saved' },
     },
   ],
-}
-export default visualModule
+};
+export default visualModule;

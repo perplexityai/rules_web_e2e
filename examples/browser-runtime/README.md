@@ -14,7 +14,7 @@ consumer can pass it directly as `browser = ":browser"` on visual tests. See
 presets, exporting files for React example, and version compatibility.
 
 For Linux ARM64 inputs, build `//:browser_arm64`. Both browser and Node downloads
- pinned to same versions as amd64 example. This target assembles files
+pinned to same versions as amd64 example. This target assembles files
 on host; running VRT requires matching worker. See
 [local Apple Silicon VRT](../../docs/macos-arm64-vrt.md).
 

@@ -1,18 +1,19 @@
-import path from 'node:path'
-import type {PlaywrightTestConfig} from '@playwright/test'
+import path from 'node:path';
+
+import type { PlaywrightTestConfig } from '@playwright/test';
 
 export interface BrowserConfigOptions {
-  root: string
-  viewport?: {width: number; height: number}
+  root: string;
+  viewport?: { width: number; height: number };
 }
 
 export interface ComponentBrowserConfigOptions extends BrowserConfigOptions {
   /** Gallery path relative to the application URL, or a URL on the same origin. */
-  gallery: string
+  gallery: string;
 }
 
 export interface VisualConfigOptions extends BrowserConfigOptions {
-  tolerance?: number
+  tolerance?: number;
 }
 
 // Headless shell defaults to full hinting, which autohints unhinted fonts and
@@ -22,17 +23,16 @@ export function declaredChromiumArgs(): string[] {
   return [
     '--font-render-hinting=none',
     ...(process.env.VRT_EXECUTION === 'local' ? [] : ['--no-zygote']),
-  ]
+  ];
 }
 
 function required(name: string): string {
-  const value = process.env[name]
-  if (!value)
-    throw new Error(`Missing ${name}; run the VRT target through Bazel`)
-  return value
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing ${name}; run the VRT target through Bazel`);
+  return value;
 }
 
-export function processConfig({root}: BrowserConfigOptions): PlaywrightTestConfig {
+export function processConfig({ root }: BrowserConfigOptions): PlaywrightTestConfig {
   return {
     testDir: root,
     testMatch: '**/*.spec.ts',
@@ -45,30 +45,36 @@ export function processConfig({root}: BrowserConfigOptions): PlaywrightTestConfi
     outputDir: path.join(required('VRT_OUTPUTS'), 'artifacts'),
     reporter: [
       ['list'],
-      ['junit', {outputFile: process.env.XML_OUTPUT_FILE || path.join(required('VRT_OUTPUTS'), 'junit.xml')}],
+      [
+        'junit',
+        {
+          outputFile:
+            process.env.XML_OUTPUT_FILE || path.join(required('VRT_OUTPUTS'), 'junit.xml'),
+        },
+      ],
     ],
-  }
+  };
 }
 
 export function e2eConfig({
   root,
-  viewport = {width: 1280, height: 720},
+  viewport = { width: 1280, height: 720 },
 }: BrowserConfigOptions): PlaywrightTestConfig {
   return {
-    ...processConfig({root}),
+    ...processConfig({ root }),
     use: {
       baseURL: required('VRT_APP_URL'),
       browserName: 'chromium',
       headless: true,
       viewport,
-      contextOptions: {reducedMotion: 'reduce'},
+      contextOptions: { reducedMotion: 'reduce' },
       locale: 'en-US',
       timezoneId: 'UTC',
       colorScheme: 'light',
       trace: 'retain-on-failure',
       screenshot: 'only-on-failure',
     },
-  }
+  };
 }
 
 /** Screenshot-specific policy on top of the common browser execution settings. */
@@ -78,8 +84,8 @@ export function visualConfig({
   tolerance = 0,
 }: VisualConfigOptions): PlaywrightTestConfig {
   if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 1)
-    throw new Error('tolerance must be a pixel mismatch ratio between 0 and 1')
-  const defaults = e2eConfig({root, viewport})
+    throw new Error('tolerance must be a pixel mismatch ratio between 0 and 1');
+  const defaults = e2eConfig({ root, viewport });
   return {
     ...defaults,
     use: {
@@ -103,7 +109,7 @@ export function visualConfig({
         maxDiffPixelRatio: tolerance,
       },
     },
-  }
+  };
 }
 
 /** Native mount fixtures with consumer-owned gallery rendering and providers. */
@@ -111,14 +117,14 @@ export function componentBrowserConfig({
   gallery,
   ...options
 }: ComponentBrowserConfigOptions): PlaywrightTestConfig {
-  const defaults = e2eConfig(options)
-  const base = new URL(defaults.use!.baseURL!)
-  if (!gallery.trim()) throw new Error('Component gallery must not be empty')
-  const url = new URL(gallery, base)
+  const defaults = e2eConfig(options);
+  const base = new URL(defaults.use!.baseURL!);
+  if (!gallery.trim()) throw new Error('Component gallery must not be empty');
+  const url = new URL(gallery, base);
   if (url.origin !== base.origin || url.username || url.password || url.hash)
     throw new Error(
-      'Component gallery must stay on the application origin without credentials or fragments'
-    )
+      'Component gallery must stay on the application origin without credentials or fragments',
+    );
   return {
     ...defaults,
     testMatch: '**/*.browser.spec.{ts,tsx}',
@@ -128,7 +134,7 @@ export function componentBrowserConfig({
       baseURL: url.href,
       serviceWorkers: 'block',
     },
-  }
+  };
 }
 
-export type {VisualMatching} from './matching.js'
+export type { VisualMatching } from './matching.js';
