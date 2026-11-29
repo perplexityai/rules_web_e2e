@@ -436,20 +436,29 @@ test('runner app URLs replace the config baseURL and the webServer that serves i
     })
     delete process.env.VRT_MATCHING
     const api = {command: 'node api.js', port: 8081}
+    const shared = {
+      use: {baseURL: 'http://localhost:5173/app/'},
+      projects: [{name: 'nested', use: {baseURL: 'http://localhost:5173/other/'}}],
+    }
+    const remaining = [{...api, cwd: temp, reuseExistingServer: false}]
     const cases = [
-      {webServer: [{command: 'vite preview', url: 'http://localhost:5173/app/'}, api]},
-      {webServer: [{command: 'vite preview', port: 5173}, api]},
+      {config: {...shared, webServer: [{command: 'vite preview', url: 'http://localhost:5173/app/'}, api]}, remaining},
+      {config: {...shared, webServer: [{command: 'vite preview', port: 5173}, api]}, remaining},
+      {
+        config: {
+          webServer: {command: 'vite preview', url: 'http://localhost:5173/'},
+          projects: [{name: 'desktop', use: {baseURL: 'http://localhost:5173/'}}],
+        },
+        remaining: [],
+      },
     ]
-    for (const [index, servers] of cases.entries()) {
+    for (const [index, {config: authored, remaining: expected}] of cases.entries()) {
       process.env.VRT_CONFIG_OVERRIDE = path.join(temp, `config-${index}.js`)
-      fs.writeFileSync(process.env.VRT_CONFIG_OVERRIDE, `export default ${JSON.stringify({
-        ...servers, use: {baseURL: 'http://localhost:5173/app/'},
-        projects: [{name: 'nested', use: {baseURL: 'http://localhost:5173/other/'}}],
-      })}`)
+      fs.writeFileSync(process.env.VRT_CONFIG_OVERRIDE, `export default ${JSON.stringify(authored)}`)
       const {default: config} = await import(new URL(`./suite-config.js?runner-app-${index}`, import.meta.url).href)
       assert.equal(config.use.baseURL, 'http://127.0.0.1:4321/')
       assert.equal(config.projects[0].use.baseURL, 'http://127.0.0.1:4321/')
-      assert.deepEqual(config.webServer, [{...api, cwd: temp, reuseExistingServer: false}])
+      assert.deepEqual(config.webServer, expected)
     }
   } finally {
     for (const key of Object.keys(process.env)) if (!(key in previous)) delete process.env[key]

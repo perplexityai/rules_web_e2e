@@ -144,18 +144,22 @@ const lifecycleModules = (value: string | string[] | undefined) =>
       )
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]'])
 const defaultPort = (url: URL) => url.port || (url.protocol === 'https:' ? '443' : '80')
-const configuredApp = custom.use?.baseURL ? new URL(custom.use.baseURL) : undefined
-// The runner's app replaces a webServer that only backs the config's baseURL;
+const configuredApps = [custom.use?.baseURL, ...(custom.projects ?? []).map(project => project.use?.baseURL)]
+  .filter((baseURL): baseURL is string => !!baseURL)
+  .map(baseURL => new URL(baseURL))
+// The runner's app replaces a webServer that only backs a configured baseURL;
 // servers for other ports, such as fixture APIs, still start.
 function servesConfiguredApp(server: {url?: string; port?: number}) {
-  if (!runnerApp || !configuredApp) return false
-  const local = loopback.has(configuredApp.hostname)
-  if (server.url) {
-    const url = new URL(server.url)
-    return url.origin === configuredApp.origin ||
-      (local && loopback.has(url.hostname) && defaultPort(url) === defaultPort(configuredApp))
-  }
-  return local && server.port !== undefined && String(server.port) === defaultPort(configuredApp)
+  if (!runnerApp) return false
+  return configuredApps.some(app => {
+    const local = loopback.has(app.hostname)
+    if (server.url) {
+      const url = new URL(server.url)
+      return url.origin === app.origin ||
+        (local && loopback.has(url.hostname) && defaultPort(url) === defaultPort(app))
+    }
+    return local && server.port !== undefined && String(server.port) === defaultPort(app)
+  })
 }
 const webServers = (custom.webServer
   ? (Array.isArray(custom.webServer) ? custom.webServer : [custom.webServer])
