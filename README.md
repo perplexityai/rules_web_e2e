@@ -1,26 +1,26 @@
 # rules_web_e2e
 
-Build app. Compile specs. Bazel runs Playwright E2E, component interactions,
-and visual regression tests (VRT). Rules handle execution, reports, and
-screenshot updates.
+Build app.
+Compile specs.
+Bazel runs Playwright E2E, component interactions, and visual regression tests (VRT).
+Rules handle execution, reports, and screenshot updates.
 
 ## Choose a setup
 
-| Path | Use it for | You configure |
-| --- | --- | --- |
-| **Basic: presets** | Isolated Linux amd64 tests | One browser release and worker launcher |
-| **Advanced: custom** | Custom browsers, fonts, ARM64, or worker infrastructure | Runtime inputs and/or worker execution settings |
-| **Local Linux** | Declared browsers without VM, x64 or ARM64 | `execution = "local"` and Linux namespace support |
-| **Host tests** | Live services, component interactions, or process-owned tests | Caller-provisioned browsers/executables and execution policy |
-| **Host VRT** | Screenshot tests on controlled Linux amd64 host without VM | `host_vrt = True`, declared browser runtime, and host environment parity |
+| Path                 | Use it for                                                    | You configure                                                            |
+| -------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Basic: presets**   | Isolated Linux amd64 tests                                    | One browser release and worker launcher                                  |
+| **Advanced: custom** | Custom browsers, fonts, ARM64, or worker infrastructure       | Runtime inputs and/or worker execution settings                          |
+| **Local Linux**      | Declared browsers without VM, x64 or ARM64                    | `execution = "local"` and Linux namespace support                        |
+| **Host tests**       | Live services, component interactions, or process-owned tests | Caller-provisioned browsers/executables and execution policy             |
+| **Host VRT**         | Screenshot tests on controlled Linux amd64 host without VM    | `host_vrt = True`, declared browser runtime, and host environment parity |
 
-Preset supplies Chromium, Node, libraries, and fonts. Its worker supervisor
-handles download, startup, execution flags, logs, and cleanup. You still own
-app/spec builds, matching Playwright packages, and Linux runner with KVM/vsock.
+Preset supplies Chromium, Node, libraries, and fonts.
+Its worker supervisor handles download, startup, execution flags, logs, and cleanup.
+You still own app/spec builds, matching Playwright packages, and Linux runner with KVM/vsock.
 Runtime and worker customization independent.
 
-Start with [Getting started](docs/getting-started.md) or runnable
-[React example](examples/react/README.md).
+Start with [Getting started](docs/getting-started.md) or runnable [React example](examples/react/README.md).
 
 ## API
 
@@ -53,15 +53,12 @@ component_visual_test(
 )
 ```
 
-Use `visual_test(tests = ":compiled_specs", ...)` for native Playwright
-`toHaveScreenshot` assertions. Gallery VRT generates captures from registered
-`.visual.tsx` modules. Each visual target owns its baseline directory and
-explicit `.update` target; review PNG changes before committing.
+Use `visual_test(tests = ":compiled_specs", ...)` for native Playwright `toHaveScreenshot` assertions.
+Gallery VRT generates captures from registered `.visual.tsx` modules.
+Each visual target owns its baseline directory and explicit `.update` target; review PNG changes before committing.
 
-See [API reference](docs/api.md), [documentation index](docs/README.md),
-and [development guide](docs/development.md).
+See [API reference](docs/api.md), [documentation index](docs/README.md), and [development guide](docs/development.md).
 
 Host suites can [own snapshots and run `.update`](docs/e2e.md#snapshot-updates).
 Host suites use [normal Bazel result caching](docs/e2e.md#result-caching); callers control cache restrictions.
-Use `browser_process_test` for Electron/browser executables owned by specs, or
-[`web_e2e_ui`](docs/ui.md) to debug aggregate compiled E2E suites.
+Use `browser_process_test` for Electron/browser executables owned by specs, or [`web_e2e_ui`](docs/ui.md) to debug aggregate compiled E2E suites.

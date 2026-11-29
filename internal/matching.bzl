@@ -11,7 +11,10 @@ def _matching_config_impl(ctx):
     ctx.actions.expand_template(
         template = ctx.file._template,
         output = module,
-        substitutions = {'"__RULES_WEB_E2E_MATCHING_OPTIONS__"': json.encode(json.encode(ctx.attr.options))},
+        substitutions = {
+            quote + "__RULES_WEB_E2E_MATCHING_OPTIONS__" + quote: json.encode(json.encode(ctx.attr.options))
+            for quote in ["\"", "'"]
+        },
     )
     return [DefaultInfo(files = depset([module]), runfiles = ctx.runfiles(files = [module]))]
 
