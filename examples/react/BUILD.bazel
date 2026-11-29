@@ -29,15 +29,14 @@ js_library(
 )
 
 web_e2e_test(
-    playwright = ":playwright",
     name = "native_config_test",
     browser = "@web_browser//:browser",
     config = ":native_config",
+    playwright = ":playwright",
     tests = ":native_specs",
 )
 
 visual_test(
-    playwright = ":playwright",
     name = "native_visual_test",
     baseline_dir = "__native_screenshots__",
     baselines = glob(
@@ -50,18 +49,25 @@ visual_test(
         "threshold": "0.1",
         "maxDiffPixels": "0",
     },
+    playwright = ":playwright",
     tests = ":native_visual_specs",
 )
 
 visual_test(
-    playwright = ":playwright",
     name = "host_visual_test",
     baseline_dir = "__host_screenshots__",
-    baselines = glob(["__host_screenshots__/*.png"], allow_empty = True),
+    baselines = glob(
+        ["__host_screenshots__/*.png"],
+        allow_empty = True,
+    ),
     browser = "@web_browser//:browser",
     config = ":native_config",
     host_vrt = True,
-    matching = {"threshold": "0.1", "maxDiffPixels": "0"},
+    matching = {
+        "threshold": "0.1",
+        "maxDiffPixels": "0",
+    },
+    playwright = ":playwright",
     tests = ":native_visual_specs",
 )
 
@@ -172,7 +178,6 @@ js_library(
 )
 
 component_visual_test(
-    playwright = ":playwright",
     name = "visual_test",
     baselines = glob(
         ["__screenshots__/*.png"],
@@ -183,21 +188,24 @@ component_visual_test(
         "threshold": "0.1",
         "maxDiffPixels": "0",
     },
+    playwright = ":playwright",
     shell = ":app_shell",
 )
 
 component_visual_test(
-    playwright = ":playwright",
     name = "host_component_visual_test",
     baseline_dir = "__host_component_screenshots__",
-    baselines = glob(["__host_component_screenshots__/*.png"], allow_empty = True),
+    baselines = glob(
+        ["__host_component_screenshots__/*.png"],
+        allow_empty = True,
+    ),
     browser = "@web_browser//:browser",
     host_vrt = True,
+    playwright = ":playwright",
     shell = ":component_shell",
 )
 
 component_visual_test(
-    playwright = ":playwright",
     name = "component_visual_test",
     baseline_dir = "__component_screenshots__",
     baselines = glob(
@@ -206,6 +214,7 @@ component_visual_test(
     ),
     browser = "@web_browser//:browser",
     matching = ":matching",
+    playwright = ":playwright",
     shell = ":component_shell",
 )
 
@@ -218,18 +227,18 @@ component_browser_test(
 )
 
 web_e2e_test(
-    playwright = ":playwright",
     name = "e2e_test",
     browser = "@web_browser//:browser",
+    playwright = ":playwright",
     shell = ":app_shell",
     tests = ":e2e_specs",
 )
 
 web_e2e_test(
-    playwright = ":playwright",
     name = "remote_test",
     base_url_env = "EXAMPLE_REMOTE_URL",
     env_inherit = ["EXAMPLE_BLOCKED_URL"],
+    playwright = ":playwright",
     tests = ":remote_specs",
 )
 
@@ -285,18 +294,18 @@ js_library(
 
 # VRT runs in a Linux action with loopback-only networking.
 visual_test(
-    playwright = ":playwright",
     name = "network_isolation_test",
     baseline_dir = "__isolation_screenshots__",
     browser = "@web_browser//:browser",
+    playwright = ":playwright",
     shell = ":app_shell",
     tests = ":isolation_specs",
 )
 
 # Host variants for live-service checks and machines without a Linux VM worker.
 web_e2e_test(
-    playwright = ":playwright",
     name = "host_e2e_test",
+    playwright = ":playwright",
     shell = ":app_shell",
     tests = ":e2e_specs",
 )
@@ -309,35 +318,35 @@ component_browser_test(
 )
 
 web_e2e_test(
-    playwright = ":playwright",
     name = "host_native_config_test",
     config = ":native_config",
+    playwright = ":playwright",
     tests = ":native_specs",
 )
 
 web_e2e_test(
-    playwright = ":playwright",
     name = "local_e2e_test",
-    execution = "local",
     browser = "@web_browser//:browser",
-    tests = ":e2e_specs",
+    execution = "local",
+    playwright = ":playwright",
     shell = ":app_shell",
+    tests = ":e2e_specs",
 )
 
 component_browser_test(
     name = "local_component_test",
-    execution = "local",
     browser = "@web_browser//:browser",
+    execution = "local",
     playwright = ":playwright",
     shell = ":component_shell",
     tests = ":component_specs",
 )
 
 web_e2e_test(
-    playwright = ":playwright",
     name = "local_native_config_test",
-    execution = "local",
     browser = "@web_browser//:browser",
     config = ":native_config",
+    execution = "local",
+    playwright = ":playwright",
     tests = ":native_specs",
 )

@@ -25,13 +25,23 @@ ts_project(
     data = ["package.json"],
     declaration = True,
     transpiler = "tsc",
-    tsconfig = {"compilerOptions": dict(RUNTIME_TSCONFIG["compilerOptions"], types = [], lib = ["ES2022"])},
+    tsconfig = {"compilerOptions": dict(
+        RUNTIME_TSCONFIG["compilerOptions"],
+        lib = ["ES2022"],
+        types = [],
+    )},
     visibility = ["//visibility:public"],
 )
 
 ts_project(
     name = "typecheck",
-    srcs = glob(["*.ts"], exclude = ["*.test.ts", "versions.ts"]),
+    srcs = glob(
+        ["*.ts"],
+        exclude = [
+            "*.test.ts",
+            "versions.ts",
+        ],
+    ),
     declaration = True,
     transpiler = "tsc",
     tsconfig = RUNTIME_TSCONFIG,
@@ -40,15 +50,18 @@ ts_project(
         ":versions",
         "//:node_modules/@playwright/test",
         "//:node_modules/@types/node",
-        "//:node_modules/playwright",
         "//:node_modules/mrmime",
+        "//:node_modules/playwright",
     ],
 )
 
 ts_project(
     name = "test_typecheck",
     testonly = True,
-    srcs = glob(["*.test.ts", "fixtures/*.ts"]),
+    srcs = glob([
+        "*.test.ts",
+        "fixtures/*.ts",
+    ]),
     declaration = True,
     transpiler = "tsc",
     tsconfig = RUNTIME_TSCONFIG,
@@ -63,7 +76,6 @@ ts_project(
 
 js_library(
     name = "files",
-    deps = ["//:node_modules/mrmime"],
     srcs = [
         "arguments.js",
         "baselines.js",
@@ -71,18 +83,19 @@ js_library(
         "child-process.js",
         "declared-inputs.js",
         "declared-inputs-hook.js",
-        "isolation.js",
         "host-browser.js",
+        "isolation.js",
         "network.js",
         "output.js",
-        "remote-job.js",
-        "process-shell.js",
         "package.json",
+        "process-shell.js",
+        "remote-job.js",
         "server.js",
         "static-server.js",
         "versions.js",
     ],
     visibility = ["//visibility:public"],
+    deps = ["//:node_modules/mrmime"],
 )
 
 # Templates are compiled once, then installed as declared per-suite outputs.
@@ -115,10 +128,13 @@ filegroup(
 
 js_library(
     name = "remote_result_files",
-    srcs = ["remote-result.js", "baselines.js", "package.json"],
+    srcs = [
+        "baselines.js",
+        "package.json",
+        "remote-result.js",
+    ],
     visibility = ["//visibility:public"],
 )
-
 
 filegroup(
     name = "remote_runner_entry",
@@ -129,19 +145,16 @@ filegroup(
 js_test(
     name = "remote_result_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "remote-result.test.js",
 )
 
 npm_package(
     name = "package",
-    # Bundle the dependency: npm_package_store links assume one repository.
-    include_srcs_packages = ["**"],
-    exclude_srcs_patterns = [],
-    root_paths = [".", "**/node_modules"],
-    replace_prefixes = {"mrmime": "node_modules/mrmime"},
     srcs = [
-        "//:node_modules/mrmime/dir",
         "config.d.ts",
         "config.js",
         "matching.d.ts",
@@ -155,8 +168,17 @@ npm_package(
         "static-server.js",
         "visuals.d.ts",
         "visuals.js",
+        "//:node_modules/mrmime/dir",
     ],
+    exclude_srcs_patterns = [],
+    # Bundle the dependency: npm_package_store links assume one repository.
+    include_srcs_packages = ["**"],
     package = "@rules-web-e2e/vrt",
+    replace_prefixes = {"mrmime": "node_modules/mrmime"},
+    root_paths = [
+        ".",
+        "**/node_modules",
+    ],
     visibility = ["//visibility:public"],
 )
 
@@ -223,7 +245,10 @@ js_test(
 js_test(
     name = "browser_runtime_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "browser-runtime.test.js",
 )
 
@@ -256,41 +281,66 @@ js_test(
 
 MATCHING_FIXTURES = {
     "matching_defaults": {},
-    "matching_ratio": {"threshold": "0.2", "maxDiffPixelRatio": "1e-2"},
+    "matching_ratio": {
+        "threshold": "0.2",
+        "maxDiffPixelRatio": "1e-2",
+    },
     "matching_count": {"maxDiffPixels": "5"},
     "matching_empty": {"threshold": ""},
     "matching_nonfinite": {"threshold": "1e999"},
     "matching_null": {"threshold": "null"},
     "matching_out_of_range": {"maxDiffPixelRatio": "1.1"},
     "matching_fractional_count": {"maxDiffPixels": "0.5"},
-    "matching_conflicting_budgets": {"maxDiffPixels": "1", "maxDiffPixelRatio": "0.01"},
+    "matching_conflicting_budgets": {
+        "maxDiffPixels": "1",
+        "maxDiffPixelRatio": "0.01",
+    },
 }
 
-[matching_config(name = name, options = options, testonly = True) for name, options in MATCHING_FIXTURES.items()]
+[matching_config(
+    name = name,
+    testonly = True,
+    options = options,
+) for name, options in MATCHING_FIXTURES.items()]
 
 js_test(
     name = "matching_config_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"] + [":" + name for name in MATCHING_FIXTURES],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ] + [":" + name for name in MATCHING_FIXTURES],
     entry_point = "matching-config.test.js",
 )
 
-
 js_test(
     name = "capture_browser_test",
-    copy_data_to_bin = False,
     size = "large",
-    data = ["package.json", ":test_typecheck"],
+    copy_data_to_bin = False,
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "capture-browser.test.js",
-    env_inherit = ["PLAYWRIGHT_BROWSERS_PATH", "CAPTURE_CHROMIUM_EXECUTABLE"],
-    tags = ["manual", "no-sandbox", "no-remote", "no-cache"],
+    env_inherit = [
+        "PLAYWRIGHT_BROWSERS_PATH",
+        "CAPTURE_CHROMIUM_EXECUTABLE",
+    ],
+    tags = [
+        "manual",
+        "no-cache",
+        "no-remote",
+        "no-sandbox",
+    ],
 )
-
 
 js_test(
     name = "host_browser_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "host-browser.test.js",
 )
 
@@ -307,7 +357,10 @@ js_test(
 js_test(
     name = "host_browser_check_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "host-browser-check.test.js",
 )
 
@@ -315,35 +368,50 @@ js_test(
     name = "remote_job_test",
     size = "small",
     timeout = "short",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "remote-job.test.js",
 )
 
 js_test(
     name = "output_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "output.test.js",
 )
 
 js_test(
     name = "runner_cleanup_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "runner-cleanup.test.js",
 )
 
 js_test(
     name = "declared_inputs_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "declared-inputs.test.js",
 )
 
 js_test(
     name = "child_process_test",
     size = "small",
-    data = ["package.json", ":test_typecheck"],
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
     entry_point = "child-process.test.js",
 )
 

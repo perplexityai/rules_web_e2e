@@ -6,6 +6,7 @@ def _archive_impl(ctx):
     archives = ([ctx.file.archive] if ctx.file.archive else []) + ctx.files.archives
     if not archives:
         fail("Supply archive or archives")
+
     # Libarchive detects compression from the bytes. Preserve entry paths and
     # links so the assembler can validate them before touching the filesystem.
     toolchain = ctx.toolchains["@tar.bzl//tar/toolchain:type"]

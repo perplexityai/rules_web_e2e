@@ -46,6 +46,9 @@ bazel_dep(name = "zip", version = "3.0")
 bazel_dep(name = "rules_cc", version = "0.2.22")
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
 
+# Matches the buildifier version and fix modes AGI applies to shared sources.
+bazel_dep(name = "buildifier_prebuilt", version = "8.2.1.2", dev_dependency = True)
+
 runtime_input_files = use_repo_rule("//tests:runtime_inputs_repo.bzl", "runtime_inputs_repo")
 
 runtime_input_files(

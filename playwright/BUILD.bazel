@@ -7,8 +7,15 @@ load(":test_tools.bzl", "bsd_tar", "coreutils")
 
 layout_tests(name = "layout_tests")
 
-coreutils(name = "coreutils", testonly = True)
-bsd_tar(name = "bsd_tar", testonly = True)
+coreutils(
+    name = "coreutils",
+    testonly = True,
+)
+
+bsd_tar(
+    name = "bsd_tar",
+    testonly = True,
+)
 
 tar(
     name = "archive_fixture",
@@ -21,37 +28,60 @@ browser_runtime_archive(
     name = "assembled_fixture",
     testonly = True,
     archive = ":archive_fixture",
-    paths = {"playwright/package.json": "metadata.json"},
     files = {"package.json": "extra.json"},
+    paths = {"playwright/package.json": "metadata.json"},
 )
 
-exports_files(["defs.bzl", "archive.bzl"])
+exports_files([
+    "defs.bzl",
+    "archive.bzl",
+])
 
-tool_sources(deps = ["//tools:typecheck", "//runtime:versions", "//:node_modules/tar"])
+tool_sources(deps = [
+    "//:node_modules/tar",
+    "//runtime:versions",
+    "//tools:typecheck",
+])
 
 [
     js_binary(
-        patch_node_fs = False,
         name = name,
+        data = [
+            "package.json",
+            ":typecheck",
+        ],
         entry_point = name + ".js",
-        data = [":typecheck", "package.json"],
+        patch_node_fs = False,
         visibility = ["//visibility:public"],
     )
-    for name in ["unpack_runtime", "browser_files", "validate_packages"]
+    for name in [
+        "unpack_runtime",
+        "browser_files",
+        "validate_packages",
+    ]
 ]
 
 [
     js_test(
-        patch_node_fs = False,
         name = name + "_test",
         size = "small",
-        entry_point = name + "_test.js",
-        data = [":test_typecheck", "package.json"] + test_data,
         args = ["$(rootpath %s)" % label for label in test_data],
+        data = [
+            "package.json",
+            ":test_typecheck",
+        ] + test_data,
+        entry_point = name + "_test.js",
         no_copy_to_bin = [label for label in test_data if label.startswith(":")],
+        patch_node_fs = False,
     )
     for name, test_data in [
-        ("unpack_runtime", [":bsd_tar", ":assembled_fixture"]),
+        (
+            "unpack_runtime",
+            [
+                ":bsd_tar",
+                ":assembled_fixture",
+            ],
+        ),
         ("browser_files", []),
         ("validate_packages", []),
     ]
@@ -60,6 +90,9 @@ tool_sources(deps = ["//tools:typecheck", "//runtime:versions", "//:node_modules
 js_library(
     name = "preset_runtime_test_files",
     testonly = True,
-    srcs = ["preset_runtime_test.js", "package.json"],
+    srcs = [
+        "package.json",
+        "preset_runtime_test.js",
+    ],
     visibility = ["//visibility:public"],
 )

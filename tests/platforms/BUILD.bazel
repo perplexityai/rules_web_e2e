@@ -14,8 +14,8 @@ typed_fixture(name = "typed_fixture")
 component_browser_test(
     name = "typed_browser",
     shell = ":shell",
-    tests = ":typed_fixture",
     tags = ["manual"],
+    tests = ":typed_fixture",
 )
 
 runtime_inputs_test(
@@ -48,9 +48,9 @@ browser_shell(
 [
     component_visual_test(
         name = arch,
-        tags = ["manual"],
         browser = ":" + arch + "_browser",
         shell = ":shell",
+        tags = ["manual"],
         target_arch = arch,
     )
     for arch in [
@@ -75,8 +75,8 @@ component_visual_test(
 
 native_visual_test(
     name = "local_visual_cache_contract_test",
-    target_under_test = ":local_visual",
     local_execution = True,
+    target_under_test = ":local_visual",
 )
 
 component_visual_test(
@@ -84,22 +84,33 @@ component_visual_test(
     browser = ":x64_browser",
     execution = "local",
     shell = ":shell",
-    tags = ["manual", "no-cache", "no-remote-cache"],
+    tags = [
+        "manual",
+        "no-cache",
+        "no-remote-cache",
+    ],
 )
 
 selection_policy_test(
     name = "caller_capture_cache_tags_test",
+    caller_tags = [
+        "manual",
+        "no-cache",
+        "no-remote-cache",
+    ],
     target = "local_no_cache_visual_capture",
-    caller_tags = ["manual", "no-cache", "no-remote-cache"],
 )
 
 [
     selection_policy_test(
         name = target + "_selection_test",
-        target = target,
         caller_tags = ["manual"],
+        target = target,
     )
-    for target in ["x64", "local_visual"]
+    for target in [
+        "x64",
+        "local_visual",
+    ]
 ]
 
 capture_test(
@@ -110,9 +121,9 @@ capture_test(
 
 component_visual_test(
     name = "wrong_runtime",
-    tags = ["manual"],
     browser = ":arm64_browser",
     shell = ":shell",
+    tags = ["manual"],
 )
 
 failure_test(
@@ -123,9 +134,9 @@ failure_test(
 
 component_visual_test(
     name = "wrong_platform",
-    tags = ["manual"],
     browser = ":arm64_browser",
     shell = ":shell",
+    tags = ["manual"],
     target_arch = "arm64",
     target_platform = "//internal:linux_amd64",
 )
@@ -138,9 +149,9 @@ failure_test(
 
 component_visual_test(
     name = "custom_worker",
-    tags = ["manual"],
     browser = ":x64_browser",
     shell = ":shell",
+    tags = ["manual"],
     worker_sha256 = "a" * 64,
 )
 
@@ -175,9 +186,9 @@ genrule(
 
 component_browser_test(
     name = "native_browser",
-    tags = ["manual"],
     browser = ":x64_browser",
     shell = ":shell",
+    tags = ["manual"],
     tests = ":spec",
 )
 
@@ -199,17 +210,17 @@ properties_test(
 
 visual_test(
     name = "native_visual_fixture",
-    tags = ["manual"],
     browser = ":x64_browser",
     shell = ":shell",
+    tags = ["manual"],
     tests = ":typed_fixture",
 )
 
 [
     harness_selection_test(
         name = name + "_harness_selection_test",
-        target_under_test = target,
         gallery = gallery,
+        target_under_test = target,
     )
     for name, target, gallery in [
         ("gallery", ":x64_inputs", True),

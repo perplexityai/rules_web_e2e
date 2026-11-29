@@ -1,5 +1,8 @@
 load("//tools:typescript.bzl", "tool_sources")
 
-exports_files(["typescript.bzl", "package.json"])
+exports_files([
+    "typescript.bzl",
+    "package.json",
+])
 
 tool_sources()
