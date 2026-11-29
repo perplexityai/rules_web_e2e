@@ -13,7 +13,7 @@ const node = fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execP
 async function fixture(t: TestContext, mode = 'listen') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'supervisor-'));
   t.after(() => {
-    if (!t.passed && fs.existsSync(path.join(root, 'logs')))
+    if (!(t as TestContext & { passed?: boolean }).passed && fs.existsSync(path.join(root, 'logs')))
       for (const dir of fs.readdirSync(path.join(root, 'logs')))
         console.error(fs.readFileSync(path.join(root, 'logs', dir, 'actiond.log'), 'utf8'));
     fs.rmSync(root, { recursive: true, force: true });
