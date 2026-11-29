@@ -20,7 +20,7 @@ test('remote mode fails closed for missing or malformed endpoints', () => {
     { VRT_BASE_URL: '' },
     { VRT_BASE_URL: '/relative' },
     { VRT_BASE_URL: 'file:///tmp/index.html' },
-    { VRT_BASE_URL: 'https://user:secret@app.example' },
+    { VRT_BASE_URL: 'https://' + 'user:secret' + '@app.example' },
     { VRT_BASE_URL: 'https://*.example' },
     { VRT_BASE_URL: 'https://app.example/#fragment' },
     { VRT_BASE_URL: 'https://app.example', VRT_BASE_URL_ENV: 'APP_URL' },

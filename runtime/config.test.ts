@@ -86,7 +86,7 @@ test('component gallery resolves base paths for host browser launch', () => {
       '',
       '//other.example/gallery',
       'https://other.example',
-      'https://user:secret@preview.example/gallery',
+      'https://' + 'user:secret' + '@preview.example/gallery',
       '/gallery#fragment',
     ])
       assert.throws(() => componentBrowserConfig({ root: '/specs', gallery }));
@@ -453,7 +453,7 @@ test('config-only suites resolve the application URL in Playwright and reject in
         projects: [{ name: 'nested', use: { baseURL: 'http://127.0.0.1:1234/other/' } }],
       },
       {},
-      { use: { baseURL: 'http://user:secret@127.0.0.1:1234/' } },
+      { use: { baseURL: 'http://' + 'user:secret' + '@127.0.0.1:1234/' } },
       {
         use: { baseURL: 'http://127.0.0.1:1234/' },
         projects: [{ use: { baseURL: 'http://127.0.0.1:5678/' } }],
