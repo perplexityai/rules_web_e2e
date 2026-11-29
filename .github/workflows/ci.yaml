@@ -15,6 +15,22 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  buildifier:
+    name: buildifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # 0.19.1
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+      # Same binary and modes as AGI, so shared Starlark round-trips byte-for-byte.
+      - name: Check Starlark formatting
+        run: |
+          bazelisk run //tests/format:buildifier
+          git diff --exit-code || { echo "::error::Run 'bazelisk run //tests/format:buildifier' and commit the result"; exit 1; }
+
   bazel-test:
     name: bazel ${{ matrix.bazel }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

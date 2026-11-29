@@ -4,6 +4,7 @@ def _magic_impl(ctx):
     if not ctx.outputs.out.basename.endswith(".mgc"):
         fail("magic database output must end with .mgc")
     coreutils = ctx.toolchains["@bazel_lib//lib:coreutils_toolchain_type"].coreutils_info.bin
+
     # Compile in the output directory: libmagic writes the input basename + .mgc.
     definitions = ctx.actions.declare_file(ctx.outputs.out.basename[:-4], sibling = ctx.outputs.out)
     ctx.actions.run_shell(

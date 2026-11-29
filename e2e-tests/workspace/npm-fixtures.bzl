@@ -18,6 +18,7 @@ def _impl(ctx):
         link = ctx.actions.declare_symlink("npm-fixture/.store/%s/node_modules/%s" % (owner, dependency))
         ctx.actions.symlink(output = link, target_path = "../../%s/node_modules/%s" % (dependency, dependency))
         links.append(link)
+
     # The original destination of this alias is deliberately not a runfile.
     # Resolve its declared action artifact without reconstructing the package.
     alias = ctx.actions.declare_file("npm-fixture/alias.cjs")
@@ -44,8 +45,8 @@ def _missing_library_impl(ctx):
         tools = [coreutils],
         outputs = [output],
         arguments = [coreutils.path, ctx.file.runtime.path, output.path],
-        command = '\n'.join([
-            'set -euo pipefail',
+        command = "\n".join([
+            "set -euo pipefail",
             '"$1" cp -R -L --preserve=mode -T -- "$2" "$3"',
             '"$1" chmod u+w "$3/lib"',
             '"$1" rm "$3/lib/libnss3.so"',

@@ -52,5 +52,5 @@ def local_browser_launch(ctx, root, descriptor, runfiles, job):
     providers = [DefaultInfo(executable = executable, runfiles = inputs.merge(ctx.runfiles(files = [manifest]))), OutputGroupInfo(inputs = inputs.files)]
     if ctx.attr.mode == "test":
         requirements = {"no-remote-exec": "1", "no-sandbox": "1"}
-        providers += [testing.ExecutionInfo(requirements)]
+        providers.append(testing.ExecutionInfo(requirements))
     return providers

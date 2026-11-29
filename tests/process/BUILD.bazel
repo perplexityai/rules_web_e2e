@@ -4,7 +4,10 @@ load("//tests:execution_tags_test.bzl", "selection_policy_test")
 
 ts_project(
     name = "compiled",
-    srcs = ["owned.spec.ts", "process.config.ts"],
+    srcs = [
+        "owned.spec.ts",
+        "process.config.ts",
+    ],
     data = ["package.json"],
     declaration = True,
     transpiler = "tsc",
@@ -17,18 +20,24 @@ ts_project(
         "skipLibCheck": True,
         "types": ["node"],
     }},
-    deps = ["//:node_modules/@playwright/test", "//:node_modules/@types/node"],
+    deps = [
+        "//:node_modules/@playwright/test",
+        "//:node_modules/@types/node",
+    ],
 )
 
 browser_process_test(
     name = "owned_test",
-    tests = ":compiled",
     config = ":process.config.js",
-    data = [":compiled", "//tests/process/tool:echo.ts"],
+    data = [
+        ":compiled",
+        "//tests/process/tool:echo.ts",
+    ],
     env = {
         "OWNED_PROCESS_VALUE": "declared",
         "OWNED_PROCESS_TOOL": "$(rootpath //tests/process/tool:echo.ts)",
     },
+    tests = ":compiled",
 )
 
 selection_policy_test(
@@ -38,13 +47,16 @@ selection_policy_test(
 
 browser_process_test(
     name = "without_config_test",
-    tests = ":compiled",
-    data = [":compiled", "//tests/process/tool:echo.ts"],
+    data = [
+        ":compiled",
+        "//tests/process/tool:echo.ts",
+    ],
     env = {
         "OWNED_DEFAULT_CONFIG": "1",
         "OWNED_PROCESS_VALUE": "declared",
         "OWNED_PROCESS_TOOL": "$(rootpath //tests/process/tool:echo.ts)",
     },
+    tests = ":compiled",
 )
 
 ts_project(
@@ -62,13 +74,16 @@ ts_project(
         "skipLibCheck": True,
         "types": ["node"],
     }},
-    deps = ["//:node_modules/@playwright/test", "//:node_modules/@types/node"],
+    deps = [
+        "//:node_modules/@playwright/test",
+        "//:node_modules/@types/node",
+    ],
 )
 
 browser_process_test(
     name = "timeout_contract_test",
-    tests = ":timeout_compiled",
+    timeout = "short",
     data = [":timeout_compiled"],
     execution_timeout_seconds = 1,
-    timeout = "short",
+    tests = ":timeout_compiled",
 )

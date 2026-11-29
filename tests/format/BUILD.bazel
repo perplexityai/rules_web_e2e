@@ -1,0 +1,18 @@
+load("@buildifier_prebuilt//:rules.bzl", "buildifier")
+
+# Match AGI: `buildifier -mode=fix -lint=fix` on every Starlark file.
+# CI runs this and fails on any diff; buildifier rejects lint fixes in check mode.
+_EXCLUDE = [
+    "./.git/*",
+    "./node_modules/*",
+    "./*/node_modules/*",
+    "./**/bazel-*/*",
+    "./bazel-*/*",
+]
+
+buildifier(
+    name = "buildifier",
+    exclude_patterns = _EXCLUDE,
+    lint_mode = "fix",
+    mode = "fix",
+)

@@ -20,11 +20,11 @@ def _hub_impl(ctx):
     ctx.file("BUILD.bazel", "\n".join([
         'load("@rules_web_e2e//playwright:directory.bzl", "runtime_directory")',
         'filegroup(name = "packages", srcs = %s, visibility = ["//visibility:public"])' % repr([str(package).removesuffix("BUILD.bazel") + "data" for package in ctx.attr.packages]),
-        'runtime_directory(',
+        "runtime_directory(",
         '    name = "runtime",',
         '    files = {path: path.removeprefix("runtime/") for path in glob(["runtime/**"], allow_empty = False)},',
         '    visibility = ["//visibility:public"],',
-        ')',
+        ")",
     ]))
 
 _hub = repository_rule(implementation = _hub_impl, attrs = {
@@ -40,6 +40,7 @@ def _presets_impl(ctx):
         for package in manifest["packages"]:
             name = preset + "_" + package["name"].replace("+", "_")
             mirror = "https://ports.ubuntu.com/ubuntu-ports/pool/" if preset.endswith("_arm64") else "https://archive.ubuntu.com/ubuntu/pool/"
+
             # Hash pins allow mirrors first; Launchpad retains superseded packages.
             snapshot_urls = [url for url in package["urls"] if url.startswith("https://snapshot.ubuntu.com/ubuntu/") and "/pool/" in url]
             mirrors = [mirror + url.split("/pool/", 1)[1] for url in snapshot_urls]
