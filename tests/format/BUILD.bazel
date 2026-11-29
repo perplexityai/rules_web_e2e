@@ -8,6 +8,8 @@ _EXCLUDE = [
     "./*/node_modules/*",
     "./**/bazel-*/*",
     "./bazel-*/*",
+    # Harnesses patch these fixtures by exact text; they are public-only.
+    "./e2e-tests/workspace/*",
 ]
 
 buildifier(

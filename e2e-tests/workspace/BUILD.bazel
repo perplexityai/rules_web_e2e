@@ -1,19 +1,18 @@
+load(":npm-fixtures.bzl", "missing_library_runtime", "npm_fixtures")
+load("@rules_web_e2e//playwright:archive.bzl", "browser_runtime_archive")
+load("@rules_web_e2e//playwright:directory.bzl", "runtime_directory")
+load("@rules_web_e2e//playwright:defs.bzl", "browser_runtime")
 load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_library", "js_run_binary")
 load("@aspect_rules_js//npm:defs.bzl", "npm_link_package")
 load("@aspect_rules_ts//ts:defs.bzl", "ts_project")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@rules_web_e2e//component:defs.bzl", "browser_shell", "component_browser_test")
 load("@rules_web_e2e//e2e:defs.bzl", "web_e2e_test")
-load("@rules_web_e2e//playwright:archive.bzl", "browser_runtime_archive")
-load("@rules_web_e2e//playwright:defs.bzl", "browser_runtime", "playwright_runtime")
-load("@rules_web_e2e//playwright:directory.bzl", "runtime_directory")
+load("@rules_web_e2e//playwright:defs.bzl", "playwright_runtime")
 load("@rules_web_e2e//vrt:defs.bzl", "component_visual_test", "visual_test")
-load(":npm-fixtures.bzl", "missing_library_runtime", "npm_fixtures")
 
 _TARGET_ARCH = "x64"
-
 _EXECUTION = "actiond"
-
 _INTERACTION_ARCH = _TARGET_ARCH if _EXECUTION == "local" else "x64"
 
 npm_link_all_packages(name = "node_modules")
@@ -45,13 +44,10 @@ js_library(
 
 web_e2e_test(
     name = "host_snapshot_export_test",
-    config = ":native_config",
-    playwright = ":playwright",
     snapshot_dir = "snapshots",
-    snapshots = glob(
-        ["snapshots/**"],
-        allow_empty = True,
-    ),
+    snapshots = glob(["snapshots/**"], allow_empty = True),
+    playwright = ":playwright",
+    config = ":native_config",
     tests = ":snapshot_export_specs",
 )
 
@@ -131,9 +127,9 @@ browser_shell(
 
 playwright_runtime(
     name = "playwright",
+    visibility = ["//process:__pkg__"],
     core = ":node_modules/playwright-core/dir",
     test = ":node_modules/@playwright/test/dir",
-    visibility = ["//process:__pkg__"],
 )
 
 js_library(
@@ -152,9 +148,9 @@ component_browser_test(
 )
 
 web_e2e_test(
+    playwright = ":playwright",
     name = "host_native_config_test",
     config = ":native_config",
-    playwright = ":playwright",
     tests = ":native_specs",
 )
 
@@ -163,285 +159,219 @@ js_library(
     srcs = ["actiond-rerun.spec.js"],
     deps = [":typecheck_project"],
 )
-
 web_e2e_test(
+    target_arch = _INTERACTION_ARCH,
+    playwright = ":playwright",
     name = "actiond_rerun_test",
     browser = ":actiond_browser",
-    config = ":native_config",
     execution = _EXECUTION,
-    playwright = ":playwright",
-    target_arch = _INTERACTION_ARCH,
+    config = ":native_config",
     tests = ":actiond_rerun_specs",
 )
-
 web_e2e_test(
+    target_arch = _INTERACTION_ARCH,
+    playwright = ":playwright",
     name = "actiond_e2e_test",
     browser = ":actiond_browser",
-    config = ":native_config",
     execution = _EXECUTION,
-    playwright = ":playwright",
-    target_arch = _INTERACTION_ARCH,
+    config = ":native_config",
     tests = ":native_specs",
 )
-
 component_browser_test(
+    target_arch = _INTERACTION_ARCH,
+    playwright = ":playwright",
     name = "actiond_component_test",
     browser = ":actiond_browser",
     execution = _EXECUTION,
-    playwright = ":playwright",
     shell = ":component_shell",
-    target_arch = _INTERACTION_ARCH,
     tests = ":component_specs",
 )
-
 js_library(
     name = "actiond_browser_isolation_specs",
     srcs = ["actiond-isolation.spec.js"],
     deps = [":typecheck_project"],
 )
-
 web_e2e_test(
+    target_arch = _INTERACTION_ARCH,
+    playwright = ":playwright",
     name = "actiond_browser_isolation_test",
     browser = ":actiond_browser",
+    execution = _EXECUTION,
     config = ":native_config",
-    data = [
-        "package.json",
-        ":actiond_fixture_server",
-    ],
+    tests = ":actiond_browser_isolation_specs",
+    data = [":actiond_fixture_server", "package.json"],
     env = {
         "EXAMPLE_SERVER_COMMAND": "$(rootpath :actiond_fixture_server)",
-        "ACTIOND_ARCH": _TARGET_ARCH,
-        "ACTIOND_FIXTURE": json.encode({"package": "$(rootpath package.json)"}),
+        "ACTIOND_ARCH": _TARGET_ARCH, "ACTIOND_FIXTURE": json.encode({"package": "$(rootpath package.json)"}),
     },
-    execution = _EXECUTION,
-    playwright = ":playwright",
-    target_arch = _INTERACTION_ARCH,
-    tests = ":actiond_browser_isolation_specs",
 )
-
 js_library(
     name = "actiond_browser_failure_specs",
     srcs = ["actiond-browser-failure.spec.js"],
     deps = [":typecheck_project"],
 )
-
 web_e2e_test(
+    target_arch = _INTERACTION_ARCH,
+    playwright = ":playwright",
     name = "actiond_browser_failure_test",
     browser = ":actiond_browser",
-    config = ":native_config",
     execution = _EXECUTION,
-    playwright = ":playwright",
-    target_arch = _INTERACTION_ARCH,
+    config = ":native_config",
     tests = ":actiond_browser_failure_specs",
 )
-
 js_binary(
     name = "actiond_fixture_server",
-    data = [
-        "package.json",
-        ":typecheck_project",
-    ],
     entry_point = "native-server.js",
+    data = [":typecheck_project", "package.json"],
 )
-
-browser_runtime_archive(
-    name = "actiond_runtime_files",
-    archive = "runtime.tar",
-)
-
+browser_runtime_archive(name = "actiond_runtime_files", archive = "runtime.tar")
 browser_runtime(
-    name = "actiond_browser",
     arch = _TARGET_ARCH,
-    executable = "chromium/chrome-headless-shell",
-    fontconfig = "etc/fonts",
-    library_dirs = ["lib"],
-    loader = {
-        "x64": "lib/ld-linux-x86-64.so.2",
-        "arm64": "lib/ld-linux-aarch64.so.1",
-    }[_TARGET_ARCH],
-    node = "bin/node",
+    loader = {"x64": "lib/ld-linux-x86-64.so.2", "arm64": "lib/ld-linux-aarch64.so.1"}[_TARGET_ARCH],
+    name = "actiond_browser",
     root = ":actiond_runtime_files",
+    executable = "chromium/chrome-headless-shell",
+    node = "bin/node",
+    library_dirs = ["lib"],
+    fontconfig = "etc/fonts",
 )
-
 visual_test(
-    name = "actiond_local_rejection_test",
-    baseline_dir = "__actiond_local_rejection__",
-    browser = ":actiond_browser",
-    config = ":native_config",
-    execution = _EXECUTION,
     playwright = ":playwright",
     target_arch = _TARGET_ARCH,
-    tests = ":native_visual_specs",
-)
-
-visual_test(
-    name = "actiond_native_test",
-    baseline_dir = "__actiond_native__",
-    baselines = glob(
-        ["__actiond_native__/*.png"],
-        allow_empty = True,
-    ),
+    name = "actiond_local_rejection_test",
     browser = ":actiond_browser",
+    execution = _EXECUTION,
     config = ":native_config",
+    tests = ":native_visual_specs",
+    baseline_dir = "__actiond_local_rejection__",
+)
+visual_test(
+    playwright = ":playwright",
+    target_arch = _TARGET_ARCH,
+    name = "actiond_native_test",
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
+    config = ":native_config",
+    tests = ":native_visual_specs",
     data = [":actiond_fixture_server"],
     env = {"EXAMPLE_SERVER_COMMAND": "$(rootpath :actiond_fixture_server)"},
-    execution = _EXECUTION,
-    playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
-    tests = ":native_visual_specs",
+    baseline_dir = "__actiond_native__",
+    baselines = glob(["__actiond_native__/*.png"], allow_empty = True),
 )
-
 component_visual_test(
-    name = "actiond_gallery_test",
-    baseline_dir = "__actiond_gallery__",
-    baselines = glob(
-        ["__actiond_gallery__/*.png"],
-        allow_empty = True,
-    ),
-    browser = ":actiond_browser",
-    capture_manifest = "gallery-captures.json",
-    execution = _EXECUTION,
-    matching = {
-        "threshold": "0.1",
-        "maxDiffPixels": "0",
-    },
     playwright = ":playwright",
-    shell = ":component_shell",
     target_arch = _TARGET_ARCH,
+    name = "actiond_gallery_test",
+    capture_manifest = "gallery-captures.json",
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
+    shell = ":component_shell",
+    matching = {"threshold": "0.1", "maxDiffPixels": "0"},
+    baseline_dir = "__actiond_gallery__",
+    baselines = glob(["__actiond_gallery__/*.png"], allow_empty = True),
 )
-
 js_library(
     name = "actiond_isolation_specs",
     srcs = ["actiond-isolation.visual.spec.js"],
     deps = [":typecheck_project"],
 )
-
 js_library(
     name = "actiond_failure_specs",
     srcs = ["actiond-failure.visual.spec.js"],
     deps = [":typecheck_project"],
 )
-
 visual_test(
+    playwright = ":playwright",
+    target_arch = _TARGET_ARCH,
     name = "actiond_isolation_test",
-    baseline_dir = "__actiond_isolation__",
     browser = ":actiond_browser",
-    config = ":native_config",
-    data = ["package.json"],
-    env = {
-        "ACTIOND_ARCH": _TARGET_ARCH,
-        "ACTIOND_FIXTURE": json.encode({"package": "$(rootpath package.json)"}),
-    },
     execution = _EXECUTION,
-    playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
+    config = ":native_config",
     tests = ":actiond_isolation_specs",
+    baseline_dir = "__actiond_isolation__",
+    data = ["package.json"],
+    env = {"ACTIOND_ARCH": _TARGET_ARCH, "ACTIOND_FIXTURE": json.encode({"package": "$(rootpath package.json)"})},
 )
-
 visual_test(
+    playwright = ":playwright",
+    target_arch = _TARGET_ARCH,
     name = "actiond_failure_test",
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
+    config = ":native_config",
+    tests = ":actiond_failure_specs",
     baseline_dir = "__actiond_failed__",
-    baselines = glob(
-        ["__actiond_failed__/*.png"],
-        allow_empty = True,
-    ),
-    browser = ":actiond_browser",
-    config = ":native_config",
-    execution = _EXECUTION,
+    baselines = glob(["__actiond_failed__/*.png"], allow_empty = True),
+)
+visual_test(
     playwright = ":playwright",
     target_arch = _TARGET_ARCH,
-    tests = ":actiond_failure_specs",
-)
-
-visual_test(
     name = "actiond_timeout_test",
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
+    config = ":native_config",
+    tests = ":actiond_failure_specs",
     baseline_dir = "__actiond_timeout__",
-    browser = ":actiond_browser",
-    config = ":native_config",
     env = {"ACTIOND_HANG": "1"},
-    execution = _EXECUTION,
     execution_timeout_seconds = 8,
-    playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
-    tests = ":actiond_failure_specs",
 )
-
 visual_test(
-    name = "actiond_cancel_test",
-    baseline_dir = "__actiond_cancel__",
-    browser = ":actiond_browser",
-    config = ":native_config",
-    env = {"ACTIOND_HANG": "1"},
-    execution = _EXECUTION,
-    execution_timeout_seconds = 90,
     playwright = ":playwright",
     target_arch = _TARGET_ARCH,
+    name = "actiond_cancel_test",
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
+    config = ":native_config",
     tests = ":actiond_failure_specs",
+    baseline_dir = "__actiond_cancel__",
+    env = {"ACTIOND_HANG": "1"},
+    execution_timeout_seconds = 90,
 )
 
 npm_fixtures(
     name = "caller_package",
-    alias = "npm-packages/alias.cjs",
     app = "npm-packages/app.cjs",
-    leaf = "npm-packages/leaf.cjs",
     middle = "npm-packages/middle.cjs",
+    leaf = "npm-packages/leaf.cjs",
+    alias = "npm-packages/alias.cjs",
 )
-
 js_library(
     name = "npm_server",
     srcs = ["npm-server.js"],
     deps = [":typecheck_project"],
 )
-
 js_library(
     name = "package_specs",
     srcs = ["package.spec.js"],
     deps = [":typecheck_project"],
 )
-
 web_e2e_test(
     name = "host_package_test",
-    data = [
-        "package-tool.sh",
-        "unused-elf32",
-        ":caller_package",
-    ],
-    playwright = ":playwright",
-    server = ":npm_server",
     tests = ":package_specs",
+    server = ":npm_server",
+    playwright = ":playwright",
+    data = [":caller_package", "package-tool.sh", "unused-elf32"],
 )
-
 visual_test(
     name = "actiond_package_test",
-    baseline_dir = "__actiond_package__",
-    baselines = glob(
-        ["__actiond_package__/*.png"],
-        allow_empty = True,
-    ),
-    browser = ":actiond_browser",
-    data = [
-        "package-tool.sh",
-        "unused-elf32",
-        ":caller_package",
-    ],
-    execution = _EXECUTION,
-    playwright = ":playwright",
-    server = ":npm_server",
     target_arch = _TARGET_ARCH,
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
     tests = ":package_specs",
+    server = ":npm_server",
+    playwright = ":playwright",
+    data = [":caller_package", "package-tool.sh", "unused-elf32"],
+    baseline_dir = "__actiond_package__",
+    baselines = glob(["__actiond_package__/*.png"], allow_empty = True),
 )
 
 web_e2e_test(
     name = "host_missing_package_test",
-    data = [
-        "package-tool.sh",
-        "unused-elf32",
-        ":caller_package",
-    ],
-    env = {"REQUIRE_MISSING_PACKAGE": "1"},
-    playwright = ":playwright",
-    server = ":npm_server",
     tests = ":package_specs",
+    server = ":npm_server",
+    playwright = ":playwright",
+    data = [":caller_package", "package-tool.sh", "unused-elf32"],
+    env = {"REQUIRE_MISSING_PACKAGE": "1"},
 )
 
 js_library(
@@ -449,14 +379,13 @@ js_library(
     srcs = ["actiond-capacity.spec.js"],
     deps = [":typecheck_project"],
 )
-
 web_e2e_test(
-    name = "actiond_capacity_test",
-    browser = ":actiond_browser",
-    config = ":native_config",
-    execution = _EXECUTION,
     playwright = ":playwright",
     target_arch = _INTERACTION_ARCH,
+    name = "actiond_capacity_test",
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
+    config = ":native_config",
     tests = ":actiond_capacity_specs",
 )
 
@@ -465,19 +394,18 @@ js_library(
     srcs = ["actiond-deadline.visual.spec.js"],
     deps = [":typecheck_project"],
 )
-
 visual_test(
-    name = "actiond_deadline_test",
-    baseline_dir = "__actiond_deadline__",
-    browser = ":actiond_browser",
-    config = ":native_config",
-    data = ["deadline-preload.js"],
-    env = {"NODE_OPTIONS": "--import=./$(execpath deadline-preload.js)"},
-    execution = _EXECUTION,
-    execution_timeout_seconds = 15,
     playwright = ":playwright",
     target_arch = _TARGET_ARCH,
+    name = "actiond_deadline_test",
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
+    config = ":native_config",
     tests = ":actiond_deadline_specs",
+    baseline_dir = "__actiond_deadline__",
+    data = ["deadline-preload.js"],
+    env = {"NODE_OPTIONS": "--import=./$(execpath deadline-preload.js)"},
+    execution_timeout_seconds = 15,
 )
 
 js_library(
@@ -494,59 +422,50 @@ js_library(
 )
 
 web_e2e_test(
+    playwright = ":playwright",
     name = "host_temp_path_test",
     config = ":temp_path_config",
-    playwright = ":playwright",
     tests = ":temp_path_specs",
 )
 
 # Keep the ordinary runtime without FFmpeg to cover callers that do not record video.
 runtime_directory(
     name = "actiond_video_runtime_files",
-    files = {
-        ":actiond_runtime_files": "",
-        "@video_ffmpeg//:ffmpeg-linux": "bin/ffmpeg-linux",
-    },
+    files = {":actiond_runtime_files": "", "@video_ffmpeg//:ffmpeg-linux": "bin/ffmpeg-linux"},
 )
-
 browser_runtime(
     name = "actiond_video_browser",
     arch = _TARGET_ARCH,
-    executable = "chromium/chrome-headless-shell",
-    ffmpeg = "bin/ffmpeg-linux",
-    fontconfig = "etc/fonts",
-    library_dirs = ["lib"],
-    loader = {
-        "x64": "lib/ld-linux-x86-64.so.2",
-        "arm64": "lib/ld-linux-aarch64.so.1",
-    }[_TARGET_ARCH],
-    node = "bin/node",
+    loader = {"x64": "lib/ld-linux-x86-64.so.2", "arm64": "lib/ld-linux-aarch64.so.1"}[_TARGET_ARCH],
     root = ":actiond_video_runtime_files",
+    executable = "chromium/chrome-headless-shell",
+    node = "bin/node",
+    ffmpeg = "bin/ffmpeg-linux",
+    library_dirs = ["lib"],
+    fontconfig = "etc/fonts",
 )
-
 js_library(
     name = "actiond_video_specs",
     srcs = ["actiond-video.spec.js"],
     deps = [":typecheck_project"],
 )
-
 web_e2e_test(
-    name = "actiond_video_test",
-    browser = ":actiond_video_browser",
-    config = ":native_config",
-    execution = _EXECUTION,
     playwright = ":playwright",
     target_arch = _INTERACTION_ARCH,
+    name = "actiond_video_test",
+    browser = ":actiond_video_browser",
+    execution = _EXECUTION,
+    config = ":native_config",
     tests = ":actiond_video_specs",
 )
 
 web_e2e_test(
-    name = "actiond_missing_ffmpeg_test",
-    browser = ":actiond_browser",
-    config = ":native_config",
-    execution = _EXECUTION,
     playwright = ":playwright",
     target_arch = _INTERACTION_ARCH,
+    name = "actiond_missing_ffmpeg_test",
+    browser = ":actiond_browser",
+    execution = _EXECUTION,
+    config = ":native_config",
     tests = ":actiond_video_specs",
 )
 
@@ -559,20 +478,17 @@ js_library(
 js_library(
     name = "lingering_config",
     srcs = ["lingering.config.js"],
-    data = [
-        "lingering.teardown.js",
-        "package.json",
-    ],
+    data = ["package.json", "lingering.teardown.js"],
     deps = [":typecheck_project"],
 )
 
 web_e2e_test(
+    playwright = ":playwright",
     name = "host_lingering_test",
     base_url = "http://127.0.0.1:12345",
     config = ":lingering_config",
-    execution_timeout_seconds = 30,
-    playwright = ":playwright",
     tests = ":lingering_specs",
+    execution_timeout_seconds = 30,
 )
 
 # A declared invalid library must fail startup, never load a host replacement.
@@ -580,53 +496,44 @@ missing_library_runtime(
     name = "local_missing_library_files",
     runtime = ":actiond_runtime_files",
 )
-
 browser_runtime(
     name = "local_missing_library_browser",
     arch = _TARGET_ARCH,
-    executable = "chromium/chrome-headless-shell",
-    fontconfig = "etc/fonts",
-    library_dirs = ["lib"],
-    loader = {
-        "x64": "lib/ld-linux-x86-64.so.2",
-        "arm64": "lib/ld-linux-aarch64.so.1",
-    }[_TARGET_ARCH],
-    node = "bin/node",
+    loader = {"x64": "lib/ld-linux-x86-64.so.2", "arm64": "lib/ld-linux-aarch64.so.1"}[_TARGET_ARCH],
     root = ":local_missing_library_files",
+    executable = "chromium/chrome-headless-shell",
+    node = "bin/node",
+    library_dirs = ["lib"],
+    fontconfig = "etc/fonts",
 )
-
 web_e2e_test(
+    playwright = ":playwright",
     name = "local_missing_library_test",
+    target_arch = _TARGET_ARCH,
+    execution = "local",
     browser = ":local_missing_library_browser",
     config = ":native_config",
-    execution = "local",
-    playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
     tests = ":native_specs",
 )
 
 # Cache probes start without execution properties.
 _LOCAL_CACHE_PLATFORM = ""
-
 _LOCAL_CACHE_INPUT = "original"
 
 visual_test(
     name = "local_cached_test",
-    baseline_dir = "__actiond_cached__",
-    baselines = glob(
-        ["__actiond_cached__/*.png"],
-        allow_empty = True,
-    ),
+    execution = "local",
+    exec_properties = {"test-cache-partition": _LOCAL_CACHE_PLATFORM} if _LOCAL_CACHE_PLATFORM else {},
+    target_arch = _TARGET_ARCH,
     browser = ":actiond_browser",
+    playwright = ":playwright",
     config = ":native_config",
+    tests = ":native_visual_specs",
     data = [":actiond_fixture_server"],
     env = {
         "EXAMPLE_SERVER_COMMAND": "$(rootpath :actiond_fixture_server)",
         "CACHE_INPUT": _LOCAL_CACHE_INPUT,
     },
-    exec_properties = {"test-cache-partition": _LOCAL_CACHE_PLATFORM} if _LOCAL_CACHE_PLATFORM else {},
-    execution = "local",
-    playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
-    tests = ":native_visual_specs",
+    baseline_dir = "__actiond_cached__",
+    baselines = glob(["__actiond_cached__/*.png"], allow_empty = True),
 )
