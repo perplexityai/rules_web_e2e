@@ -300,6 +300,7 @@ async function run(temp: string) {
               ...env,
               VRT_DISCOVER: discover ? '1' : '0',
               VRT_APP_URL: appUrl,
+              VRT_APP_URL_SOURCE: appUrl ? 'runner' : undefined,
             },
           },
         );

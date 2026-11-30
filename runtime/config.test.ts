@@ -475,7 +475,87 @@ test('config-only suites resolve the application URL in Playwright and reject in
         const { default: config } = await loaded;
         assert.equal(config.use.baseURL, 'http://127.0.0.1:1234/app/');
         assert.equal(config.projects[0].use.baseURL, 'http://127.0.0.1:1234/other/');
+        const { spawnSync } = await import('node:child_process');
+        const worker = spawnSync(
+          process.execPath,
+          [
+            '--input-type=module',
+            '-e',
+            `const {default: config} = await import(${JSON.stringify(new URL('./suite-config.js', import.meta.url).href)});
+console.log(JSON.stringify({baseURL: config.use.baseURL, projectURL: config.projects[0].use.baseURL}));`,
+          ],
+          { env: { ...process.env }, cwd: temp, encoding: 'utf8' },
+        );
+        assert.equal(worker.status, 0, worker.stderr);
+        assert.deepEqual(JSON.parse(worker.stdout), {
+          baseURL: 'http://127.0.0.1:1234/app/',
+          projectURL: 'http://127.0.0.1:1234/other/',
+        });
       }
+    }
+  } finally {
+    for (const key of Object.keys(process.env)) if (!(key in previous)) delete process.env[key];
+    Object.assign(process.env, previous);
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('runner app URLs replace the config baseURL and the webServer that serves it', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const temp = fs.mkdtempSync(path.join(tmpdir(), 'runner-app-'));
+  const previous = { ...process.env };
+  try {
+    fs.writeFileSync(path.join(temp, 'package.json'), '{"type":"module"}');
+    Object.assign(process.env, {
+      VRT_MODE: 'e2e',
+      VRT_ISOLATED: '1',
+      VRT_OUTPUTS: temp,
+      VRT_APP_URL: 'http://127.0.0.1:4321/',
+      VRT_TEST_ROOT: temp,
+      VRT_TEST_FILES: JSON.stringify([path.join(temp, 'app.spec.js')]),
+      VRT_CHROMIUM_EXECUTABLE: '/declared/chromium',
+    });
+    delete process.env.VRT_MATCHING;
+    const api = { command: 'node api.js', port: 8081 };
+    const shared = {
+      use: { baseURL: 'http://localhost:5173/app/' },
+      projects: [{ name: 'nested', use: { baseURL: 'http://localhost:5173/other/' } }],
+    };
+    const remaining = [{ ...api, cwd: temp, reuseExistingServer: false }];
+    const cases = [
+      {
+        config: {
+          ...shared,
+          webServer: [{ command: 'vite preview', url: 'http://localhost:5173/app/' }, api],
+        },
+        remaining,
+      },
+      {
+        config: { ...shared, webServer: [{ command: 'vite preview', port: 5173 }, api] },
+        remaining,
+      },
+      {
+        config: {
+          webServer: { command: 'vite preview', url: 'http://localhost:5173/' },
+          projects: [{ name: 'desktop', use: { baseURL: 'http://localhost:5173/' } }],
+        },
+        remaining: [],
+      },
+    ];
+    for (const [index, { config: authored, remaining: expected }] of cases.entries()) {
+      process.env.VRT_CONFIG_OVERRIDE = path.join(temp, `config-${index}.js`);
+      fs.writeFileSync(
+        process.env.VRT_CONFIG_OVERRIDE,
+        `export default ${JSON.stringify(authored)}`,
+      );
+      const { default: config } = await import(
+        new URL(`./suite-config.js?runner-app-${index}`, import.meta.url).href
+      );
+      assert.equal(config.use.baseURL, 'http://127.0.0.1:4321/');
+      assert.equal(config.projects[0].use.baseURL, 'http://127.0.0.1:4321/');
+      assert.deepEqual(config.webServer, expected);
     }
   } finally {
     for (const key of Object.keys(process.env)) if (!(key in previous)) delete process.env[key];

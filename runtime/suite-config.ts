@@ -45,6 +45,9 @@ const custom = process.env.VRT_CONFIG_OVERRIDE
   ? ((await import(pathToFileURL(process.env.VRT_CONFIG_OVERRIDE).href))
       .default as PlaywrightTestConfig)
   : {};
+// Workers inherit config-derived URLs; only runner URLs replace custom endpoints.
+const runnerApp =
+  !processOwned && !!process.env.VRT_APP_URL && process.env.VRT_APP_URL_SOURCE !== 'config';
 // Config-only suites already load this module in Playwright. Resolve their URL
 // here instead of importing the consumer config in a second Node process.
 if (!processOwned && !process.env.VRT_APP_URL) {
@@ -54,6 +57,7 @@ if (!processOwned && !process.env.VRT_APP_URL) {
     if (project.use?.baseURL && new URL(project.use.baseURL).origin !== new URL(url).origin)
       throw new Error('Projects with different origins need separate browser targets');
   process.env.VRT_APP_URL = url;
+  process.env.VRT_APP_URL_SOURCE = 'config';
 }
 const defaults = processOwned
   ? processConfig({ root })
@@ -147,8 +151,35 @@ const lifecycleModules = (value: string | string[] | undefined) =>
     : (Array.isArray(value) ? value : [value]).map((file) =>
         createRequire(path.join(configDirectory, 'package.json')).resolve(file),
       );
-const webServer = custom.webServer
-  ? (Array.isArray(custom.webServer) ? custom.webServer : [custom.webServer]).map((server) => ({
+const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+const defaultPort = (url: URL) => url.port || (url.protocol === 'https:' ? '443' : '80');
+const configuredApps = [
+  custom.use?.baseURL,
+  ...(custom.projects ?? []).map((project) => project.use?.baseURL),
+]
+  .filter((baseURL): baseURL is string => !!baseURL)
+  .map((baseURL) => new URL(baseURL));
+// The runner's app replaces a webServer that only backs a configured baseURL;
+// servers for other ports, such as fixture APIs, still start.
+function servesConfiguredApp(server: { url?: string; port?: number }) {
+  if (!runnerApp) return false;
+  return configuredApps.some((app) => {
+    const local = loopback.has(app.hostname);
+    if (server.url) {
+      const url = new URL(server.url);
+      return (
+        url.origin === app.origin ||
+        (local && loopback.has(url.hostname) && defaultPort(url) === defaultPort(app))
+      );
+    }
+    return local && server.port !== undefined && String(server.port) === defaultPort(app);
+  });
+}
+const webServers = (
+  custom.webServer ? (Array.isArray(custom.webServer) ? custom.webServer : [custom.webServer]) : []
+).filter((server) => !servesConfiguredApp(server));
+const webServer = webServers.length
+  ? webServers.map((server) => ({
       ...server,
       cwd: server.cwd ? path.resolve(configDirectory, server.cwd) : configDirectory,
       reuseExistingServer: false,
@@ -164,6 +195,7 @@ const managedUse = processOwned
   ? merged.use
   : {
       ...merged.use,
+      ...(runnerApp ? { baseURL: defaults.use!.baseURL } : {}),
       connectOptions: defaults.use!.connectOptions,
       ...(visual ? { launchOptions: defaults.use!.launchOptions } : {}),
       browserName: 'chromium' as const,
@@ -221,6 +253,7 @@ export default defineConfig(
               : isolatedUse({
                   ...managedUse,
                   ...project.use,
+                  ...(runnerApp ? { baseURL: managedUse!.baseURL } : {}),
                   connectOptions: defaults.use!.connectOptions,
                   browserName: 'chromium' as const,
                 }),
