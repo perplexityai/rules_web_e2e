@@ -29,7 +29,7 @@ browser_runtime_archive(
     testonly = True,
     archive = ":archive_fixture",
     files = {"package.json": "extra.json"},
-    paths = {"playwright/package.json": "metadata.json"},
+    paths = {package_name() + "/package.json": "metadata.json"},
 )
 
 exports_files([
