@@ -1,3 +1,5 @@
-import {test, expect} from '@playwright/test'
+import { test, expect } from '@playwright/test';
 
-test('billing UI fixture', ({baseURL}) => {expect(baseURL).toBe('http://localhost:1234')})
+test('billing UI fixture', ({ baseURL }) => {
+  expect(baseURL).toBe('http://localhost:1234');
+});
