@@ -234,7 +234,16 @@ try {
     assert(log.includes("VRT requires actiond's pinned glibc/Bash runtime"), log);
   }
   if (arch === 'x64' || local) {
-    test('//:actiond_e2e_test', '//:actiond_component_test', '//:actiond_browser_isolation_test');
+    const targets = [
+      '//:actiond_e2e_test',
+      '//:actiond_component_test',
+      '//:actiond_browser_isolation_test',
+    ];
+    if (local) {
+      // Cold pinned-runtime downloads can outlast the test command's ten-minute budget.
+      run([...command, 'build', ...targets, ...flags], { timeout: 1_800_000 });
+    }
+    test(...targets);
     const missingFfmpeg = run(
       [
         ...command,
