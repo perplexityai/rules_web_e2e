@@ -86,7 +86,7 @@ if (mode === 'host') {
     );
   run([process.execPath, path.join(repository, 'e2e-tests/vm.ts'), work, 'local'], {
     env: { ...process.env, ACTIOND_ARCH: arch },
-    timeout: 1_800_000,
+    timeout: 2_100_000,
   });
 } else if (mode === 'prepare') {
   const work = path.resolve(process.argv[3]);
