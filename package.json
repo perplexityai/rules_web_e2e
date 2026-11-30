@@ -7,6 +7,9 @@
     "test:bcr": "cd bcr_test && bazelisk test //...",
     "hooks:install": "lefthook install"
   },
+  "dependencies": {
+    "mrmime": "2.0.1"
+  },
   "devDependencies": {
     "@bazel/runfiles": "6.5.0",
     "@commitlint/cli": "21.2.4",
@@ -15,14 +18,12 @@
     "@types/node": "26.5.0",
     "fflate": "0.8.3",
     "lefthook": "2.1.12",
+    "oxfmt": "0.73.0",
     "playwright": "1.63.0",
     "playwright-core": "1.63.0",
     "tar": "7.5.22",
     "typescript": "7.0.2",
     "vite": "8.2.4"
   },
-  "packageManager": "pnpm@12.3.4",
-  "dependencies": {
-    "mrmime": "2.0.1"
-  }
+  "packageManager": "pnpm@12.3.4"
 }

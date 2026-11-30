@@ -1,9 +1,16 @@
-import fs from 'node:fs'
-import {runfiles} from '@bazel/runfiles'
+import fs from 'node:fs';
 
-export function workerInputs(workerRunfile: string, manifestRunfile: string, sourceRepository: string) {
+import { runfiles } from '@bazel/runfiles';
+
+export function workerInputs(
+  workerRunfile: string,
+  manifestRunfile: string,
+  sourceRepository: string,
+) {
   return {
     worker: fs.realpathSync(runfiles.resolve(workerRunfile, sourceRepository)),
-    manifest: JSON.parse(fs.readFileSync(runfiles.resolve(manifestRunfile, sourceRepository), 'utf8')),
-  }
+    manifest: JSON.parse(
+      fs.readFileSync(runfiles.resolve(manifestRunfile, sourceRepository), 'utf8'),
+    ),
+  };
 }

@@ -1,0 +1,32 @@
+{
+  "singleQuote": true,
+  "ignorePatterns": [
+    ".github",
+    ".release-please-manifest.json",
+    "CHANGELOG.md",
+    "pnpm-lock.yaml",
+    "*.mjs",
+    "e2e-tests/workspace/**",
+    "tests/source_updates/capture/**"
+  ],
+  "sortImports": {
+    "groups": [
+      ["side_effect"],
+      ["builtin"],
+      ["external"],
+      ["internal"],
+      ["parent"],
+      ["sibling"],
+      ["index"]
+    ],
+    "newlinesBetween": true
+  },
+  "overrides": [
+    {
+      "files": ["*.md"],
+      "options": {
+        "sortImports": false
+      }
+    }
+  ]
+}

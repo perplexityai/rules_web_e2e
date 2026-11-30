@@ -4,6 +4,10 @@ pre-commit:
       glob: '*.{bazel,bzl}'
       run: bazelisk run //tests/format:buildifier
       stage_fixed: true
+    oxfmt:
+      glob: '*.{js,jsx,ts,tsx,json,css,scss,md,yaml,yml,html}'
+      run: ./node_modules/.bin/oxfmt --write --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
 
 commit-msg:
   commands:

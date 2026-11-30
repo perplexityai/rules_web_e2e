@@ -9,7 +9,12 @@
   "automerge": false,
   "prConcurrentLimit": 5,
   "enabledManagers": ["npm", "bazel", "bazel-module", "bazelisk", "github-actions", "custom.regex"],
-  "ignorePaths": ["**/node_modules/**", "**/bazel-*/**", "playwright/presets/*.json", "worker/linux_amd64.json"],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bazel-*/**",
+    "playwright/presets/*.json",
+    "worker/linux_amd64.json"
+  ],
   "customManagers": [
     {
       "customType": "regex",

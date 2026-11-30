@@ -1,1 +1,1 @@
-process.stdout.write(process.env.OWNED_PROCESS_VALUE ?? '')
+process.stdout.write(process.env.OWNED_PROCESS_VALUE ?? '');

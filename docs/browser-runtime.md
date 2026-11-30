@@ -11,14 +11,12 @@ use_repo(browsers, "web_browser")
 ```
 
 Set `browser = "@web_browser//:browser"` on visual or isolated interaction targets.
-Release `20260921` pins Chromium 153.0.8010.12, Node 24.14.0, and Noble
-`20260901` libraries/fonts; use Playwright 1.63.0 in consuming project.
+Release `20260921` pins Chromium 153.0.8010.12, Node 24.14.0, and Noble `20260901` libraries/fonts; use Playwright 1.63.0 in consuming project.
 `@web_browser//:manifest.json` records selected versions and archive checksums.
 New environments get new release identifiers; existing presets do not move.
-Downloads lazy. Use [worker preset](worker-preset.md) for execution;
-your build supplies specs and app assets. [standalone consumer](../examples/preset)
-builds and executes runtime binaries
-without repository-local configuration in Linux CI on Bazel 8 and 9.
+Downloads lazy.
+Use [worker preset](worker-preset.md) for execution; your build supplies specs and app assets.
+[standalone consumer](../examples/preset) builds and executes runtime binaries without repository-local configuration in Linux CI on Bazel 8 and 9.
 
 ## Advanced: custom binaries and fonts
 
@@ -35,33 +33,32 @@ linux_chromium_runtime(
 ```
 
 `chromium` accepts Chrome for Testing headless-shell files or one declared directory.
-Bazel selects filegroup paths during analysis. For a directory with a nested
-bundle, set `chromium_path = "nested/chrome-headless-shell"`. Default path:
-`chrome-headless-shell`. Its parent supplies the browser bundle.
+Bazel selects filegroup paths during analysis.
+For a directory with a nested bundle, set `chromium_path = "nested/chrome-headless-shell"`.
+Default path: `chrome-headless-shell`.
+Its parent supplies the browser bundle.
 Use `ffmpeg_path` for a nested helper; default: `ffmpeg-linux`.
-Paths must be relative, with no dot segments. Directories are not scanned.
-`node` actual Linux Node executable, not launcher script. This helper
-supplies executable/loader paths and assembles default
-`@rules_web_e2e//playwright/presets:noble_20260901` library/font preset. Its package
-URLs and checksums checked in; consumers do not resolve APT dependencies.
+Paths must be relative, with no dot segments.
+Directories are not scanned.
+`node` actual Linux Node executable, not launcher script.
+This helper supplies executable/loader paths and assembles default `@rules_web_e2e//playwright/presets:noble_20260901` library/font preset.
+Its package URLs and checksums checked in; consumers do not resolve APT dependencies.
 Bazel extracts these pinned package payloads while fetching the preset.
 The TS archive unpacker is not used for default system presets.
-If tests record video, pass `ffmpeg = "//:pinned_ffmpeg"`. Cached Bazel action builds
-versioned helper directory from declared Playwright core metadata and browser
-runtime. Test consumes this immutable directory through
-`PLAYWRIGHT_BROWSERS_PATH`; it does not stage or download helper at startup.
-Cached build action checks declared Playwright package versions. Mismatch
-fails build before browser starts. Execution checks package identity without inferring another dependency graph.
-Add `fonts = [":brand_fonts"]` for declared font files/directories, or set `system`
-to custom declared directory containing `lib/`, `bin/bash`, `etc/fonts/`, and
-`fonts/` with same layout. System preset must not contain Node or Chromium.
-Use `browser_runtime` below for other layouts. Assembled output itself
-directory, so it can also be exported by caller-owned packaging rules.
+If tests record video, pass `ffmpeg = "//:pinned_ffmpeg"`.
+Cached Bazel action builds versioned helper directory from declared Playwright core metadata and browser runtime.
+Test consumes this immutable directory through `PLAYWRIGHT_BROWSERS_PATH`; it does not stage or download helper at startup.
+Cached build action checks declared Playwright package versions.
+Mismatch fails build before browser starts.
+Execution checks package identity without inferring another dependency graph.
+Add `fonts = [":brand_fonts"]` for declared font files/directories, or set `system` to custom declared directory containing `lib/`, `bin/bash`, `etc/fonts/`, and `fonts/` with same layout.
+System preset must not contain Node or Chromium.
+Use `browser_runtime` below for other layouts.
+Assembled output itself directory, so it can also be exported by caller-owned packaging rules.
 
-Caller selects Chromium's version through its downloader (`rules_browsers`
-or checksum-pinned archives). Rules do not silently upgrade it. Before VRT,
-runner compares actual binary's `--version` to selected Playwright
-package's `browsers.json` and reports mismatch with upgrade guidance.
+Caller selects Chromium's version through its downloader (`rules_browsers` or checksum-pinned archives).
+Rules do not silently upgrade it.
+Before VRT, runner compares actual binary's `--version` to selected Playwright package's `browsers.json` and reports mismatch with upgrade guidance.
 
 ## Advanced: custom runtime layout
 
@@ -97,38 +94,34 @@ visual_test(
 )
 ```
 
-`:runtime_tar` declared file target. It can be built by caller or fetched
-with Bazel's downloader using pinned checksum. Paths above describe
-example layout; select paths matching your runtime.
+`:runtime_tar` declared file target.
+It can be built by caller or fetched with Bazel's downloader using pinned checksum.
+Paths above describe example layout; select paths matching your runtime.
 
-Generated archives use Bazel’s BSD tar toolchain for compression, then a TS
-validator for paths and links. Compression detected from bytes, not filename.
-No network requests. Absolute archive symlinks resolved within archive root, then links
-materialized into regular files and directories for output tree. Missing
-link targets errors, so runtime packaging cannot silently borrow host files.
-Font configuration must use paths relative to its configuration file, rather
-than absolute system or build-machine paths.
+Generated archives use Bazel’s BSD tar toolchain for compression, then a TS validator for paths and links.
+Compression detected from bytes, not filename.
+No network requests.
+Absolute archive symlinks resolved within archive root, then links materialized into regular files and directories for output tree.
+Missing link targets errors, so runtime packaging cannot silently borrow host files.
+Font configuration must use paths relative to its configuration file, rather than absolute system or build-machine paths.
 
 Execution uses pinned worker's glibc 2.39 and standard ELF interpreter paths.
-Runner executes declared Node/Chromium and caller programs unchanged; it does
-not repair executable layouts. Legacy `loader` and `bash` descriptor fields
-remain accepted for actiond compatibility. `execution = "local"` uses the declared
-shell/loader layout. See [actiond](actiond.md) and [local Linux](local-linux.md).
+Runner executes declared Node/Chromium and caller programs unchanged; it does not repair executable layouts.
+Legacy `loader` and `bash` descriptor fields remain accepted for actiond compatibility.
+`execution = "local"` uses the declared shell/loader layout.
+See [actiond](actiond.md) and [local Linux](local-linux.md).
 
-By default, VRT inputs configured for Linux amd64 even when Bazel client runs on
-macOS. Caller with additional native toolchain constraints can set
-`target_platform = "//platforms:linux_x86_64_gnu"` on its visual target. That
-platform must target Linux, match `target_arch`, and match runtime's ABI. `data` and
-`$(rootpath ...)` expressions in `env` evaluated in this configuration,
-including expressions nested inside JSON strings used by fixture servers.
+By default, VRT inputs configured for Linux amd64 even when Bazel client runs on macOS.
+Caller with additional native toolchain constraints can set `target_platform = "//platforms:linux_x86_64_gnu"` on its visual target.
+That platform must target Linux, match `target_arch`, and match runtime's ABI.
+`data` and `$(rootpath ...)` expressions in `env` evaluated in this configuration, including expressions nested inside JSON strings used by fixture servers.
 
 For caller-supplied or generated archives, use `browser_runtime_archive`.
 Unlike pinned preset downloads, generated archives need build-time extraction.
 This path retains the custom archive/link validation.
 
-To assemble runtime from distribution packages, use `archives` for package data
-tars and `paths` to select their runtime files. `files` adds declared files or
-single directory outputs, such as checksum-pinned Chromium download:
+To assemble runtime from distribution packages, use `archives` for package data tars and `paths` to select their runtime files.
+`files` adds declared files or single directory outputs, such as checksum-pinned Chromium download:
 
 ```starlark
 browser_runtime_archive(
@@ -148,24 +141,22 @@ browser_runtime_archive(
 )
 ```
 
-Caller owns package selection and pins. [complete example](../examples/browser-runtime)
-uses public runtime helper with versioned Ubuntu Noble preset, plus
-checksum-pinned Chrome for Testing and Node downloads. It also includes
-shell utilities for fixture launchers. Only filesystem archives and declared files
- accepted; there no container image interface.
+Caller owns package selection and pins.
+[complete example](../examples/browser-runtime) uses public runtime helper with versioned Ubuntu Noble preset, plus checksum-pinned Chrome for Testing and Node downloads.
+It also includes shell utilities for fixture launchers.
+Only filesystem archives and declared files accepted; there no container image interface.
 
-Archives extracted in order into one filesystem. Selected links may resolve
-across packages, but never outside that filesystem. Unselected package contents
- omitted. `exclude` omits archive-relative files or directories before selection;
-links to excluded targets still fail. Destination paths must not overlap, and added files cannot overwrite
-archive content. Assembler does not discover library dependencies or run
-package installation scripts. Preserve distribution's fontconfig policy files
-alongside top-level configuration with relative font paths.
+Archives extracted in order into one filesystem.
+Selected links may resolve across packages, but never outside that filesystem.
+Unselected package contents omitted.
+`exclude` omits archive-relative files or directories before selection; links to excluded targets still fail.
+Destination paths must not overlap, and added files cannot overwrite archive content.
+Assembler does not discover library dependencies or run package installation scripts.
+Preserve distribution's fontconfig policy files alongside top-level configuration with relative font paths.
 
 ## Build the example runtime
 
-[custom assembly example](../examples/browser-runtime/BUILD.bazel) supplies
-its own pinned Chromium and Node archives:
+[custom assembly example](../examples/browser-runtime/BUILD.bazel) supplies its own pinned Chromium and Node archives:
 
 ```sh
 cd examples/browser-runtime
@@ -173,29 +164,26 @@ bazel build //:browser
 bazel cquery //:browser --output=files
 ```
 
-Pass its declared directory to `browser_runtime(root=...)` when composing
-runtime. [React example](../examples/react/README.md) uses complete preset
-instead and needs no tar export.
+Pass its declared directory to `browser_runtime(root=...)` when composing runtime.
+[React example](../examples/react/README.md) uses complete preset instead and needs no tar export.
 
 ## ARM64 VRT runtimes
 
-`linux_chromium_runtime(arch = "arm64", ...)` selects ARM64 Noble system
-preset and AArch64 loader. Supply matching Linux ARM64 Chromium and Node archives;
-assembly checks ELF architecture of Chromium, Node, Bash, and loader.
-Existing calls default to `arch = "x64"`. Use `target_arch = "arm64"` on VRT
-target to select matching Linux inputs and worker constraints. See
-[local Apple Silicon guide](macos-arm64-vrt.md) and
-[ARM64 example](../examples/browser-runtime/BUILD.bazel).
+`linux_chromium_runtime(arch = "arm64", ...)` selects ARM64 Noble system preset and AArch64 loader.
+Supply matching Linux ARM64 Chromium and Node archives; assembly checks ELF architecture of Chromium, Node, Bash, and loader.
+Existing calls default to `arch = "x64"`.
+Use `target_arch = "arm64"` on VRT target to select matching Linux inputs and worker constraints.
+See [local Apple Silicon guide](macos-arm64-vrt.md) and [ARM64 example](../examples/browser-runtime/BUILD.bazel).
 
 For execution on a matching Linux host without a VM, set `execution = "local"`.
-See [local Linux execution](local-linux.md) for namespace requirements, caching,
-and validation. Default declared-browser execution remains actiond.
+See [local Linux execution](local-linux.md) for namespace requirements, caching, and validation.
+Default declared-browser execution remains actiond.
 
 ## Declare the Playwright package graph
 
-`playwright` selects the test and core packages. Omit it only when using this
-module's packages. Consumer specs/configs that import their own `@playwright/test`
-must pass a caller-owned `playwright_runtime`. Runtime no longer infers a different
-package graph. Package versions are checked once by the `PlaywrightPackages`
-build action. Execution still checks module identity to prevent duplicate test
-harnesses and verifies the browser actually launched.
+`playwright` selects the test and core packages.
+Omit it only when using this module's packages.
+Consumer specs/configs that import their own `@playwright/test` must pass a caller-owned `playwright_runtime`.
+Runtime no longer infers a different package graph.
+Package versions are checked once by the `PlaywrightPackages` build action.
+Execution still checks module identity to prevent duplicate test harnesses and verifies the browser actually launched.

@@ -3,7 +3,9 @@
   "system": "noble_20260901",
   "chromium": {
     "version": "153.0.8010.12",
-    "urls": ["https://storage.googleapis.com/chrome-for-testing-public/153.0.8010.12/linux64/chrome-headless-shell-linux64.zip"],
+    "urls": [
+      "https://storage.googleapis.com/chrome-for-testing-public/153.0.8010.12/linux64/chrome-headless-shell-linux64.zip"
+    ],
     "sha256": "a9da028861a0cf789ff25c2fed45f5f1aaf969ed9247835b6a7821a4f7af9d1d",
     "strip_prefix": "chrome-headless-shell-linux64"
   },

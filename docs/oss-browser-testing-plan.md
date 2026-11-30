@@ -24,15 +24,12 @@ flowchart LR
 
 ## Remaining limits
 
-Actiond ARM64 interaction tests remain unsupported; local Linux ARM64 supports
-interactions and VRT. Apple Silicon VM evidence is recorded in the
-[ARM64 guide](macos-arm64-vrt.md). Pixel equivalence across architectures and
-execution modes remains unverified; review separate baselines.
+Actiond ARM64 interaction tests remain unsupported; local Linux ARM64 supports interactions and VRT.
+Apple Silicon VM evidence is recorded in the [ARM64 guide](macos-arm64-vrt.md).
+Pixel equivalence across architectures and execution modes remains unverified; review separate baselines.
 
-Generic `playwright_test`, `web_visual_test`, and Starlark `component_visual_module`
-macros are not exported. Use `visual_test` for page screenshots and TypeScript
-`ComponentVisualModule` for galleries. UI supports compiled managed E2E suites;
-component/process/VRT suites and source-mode execution are unsupported.
+Generic `playwright_test`, `web_visual_test`, and Starlark `component_visual_module` macros are not exported.
+Use `visual_test` for page screenshots and TypeScript `ComponentVisualModule` for galleries.
+UI supports compiled managed E2E suites; component/process/VRT suites and source-mode execution are unsupported.
 
-Extensions must preserve declared inputs, execution boundaries, baseline
-ownership, and useful failure artifacts.
+Extensions must preserve declared inputs, execution boundaries, baseline ownership, and useful failure artifacts.

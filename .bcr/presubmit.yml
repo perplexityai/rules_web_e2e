@@ -9,8 +9,8 @@ bcr_test_module:
       platform: ${{ platform }}
       bazel: ${{ bazel }}
       build_targets:
-        - "@rules_web_e2e//:distribution"
-        - "@rules_web_e2e//runtime:package"
-        - "//..."
+        - '@rules_web_e2e//:distribution'
+        - '@rules_web_e2e//runtime:package'
+        - '//...'
       test_targets:
-        - "//..."
+        - '//...'
