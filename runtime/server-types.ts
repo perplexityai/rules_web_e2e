@@ -17,4 +17,4 @@ export interface RunningServer {
 /** Export this function as the default from a compiled, declared TS module. */
 export type ServerAdapter = (context: ServerContext) => RunningServer | Promise<RunningServer>;
 
-export { serveDirectory } from './static-server.js';
+export { serveDirectory, type ServeDirectoryOptions } from './static-server.js';
