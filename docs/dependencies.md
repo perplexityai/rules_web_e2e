@@ -15,7 +15,6 @@ Lockfiles pin transitive dependencies.
 | Bazel                                   | 9.2.0; CI also checks 8.6.0 compatibility |
 | rules_js / rules_ts                     | 3.4.1 / 3.10.1                            |
 | bazel_lib / rules_shell                 | 3.7.2 / 0.8.0                             |
-| Runtime mrmime                          | 2.0.1                                     |
 | Tool runfiles / fflate / tar            | 6.5.0 / 0.8.3 / 7.5.22                    |
 | tar.bzl / Bubblewrap                    | 0.10.4 / 0.13.0.bcr.1                     |
 | Browser preset Chromium / Node          | 153.0.8010.12 / 24.14.0                   |

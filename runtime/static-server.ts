@@ -4,9 +4,55 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
-import { lookup } from 'mrmime';
-
 import type { RunningServer } from './server-types.js';
+
+const MIME_TYPES = new Map<string, string>([
+  ['aac', 'audio/aac'],
+  ['avif', 'image/avif'],
+  ['bmp', 'image/bmp'],
+  ['cjs', 'text/javascript'],
+  ['css', 'text/css'],
+  ['csv', 'text/csv'],
+  ['eot', 'application/vnd.ms-fontobject'],
+  ['flac', 'audio/flac'],
+  ['gif', 'image/gif'],
+  ['gz', 'application/gzip'],
+  ['htm', 'text/html'],
+  ['html', 'text/html'],
+  ['ico', 'image/x-icon'],
+  ['jpeg', 'image/jpeg'],
+  ['jpg', 'image/jpeg'],
+  ['js', 'text/javascript'],
+  ['json', 'application/json'],
+  ['m4a', 'audio/mp4'],
+  ['map', 'application/json'],
+  ['md', 'text/markdown'],
+  ['mjs', 'text/javascript'],
+  ['mp3', 'audio/mpeg'],
+  ['mp4', 'video/mp4'],
+  ['ogg', 'audio/ogg'],
+  ['otf', 'font/otf'],
+  ['pdf', 'application/pdf'],
+  ['png', 'image/png'],
+  ['svg', 'image/svg+xml'],
+  ['ttf', 'font/ttf'],
+  ['txt', 'text/plain'],
+  ['vtt', 'text/vtt'],
+  ['wasm', 'application/wasm'],
+  ['wav', 'audio/wav'],
+  ['webm', 'video/webm'],
+  ['webmanifest', 'application/manifest+json'],
+  ['webp', 'image/webp'],
+  ['woff', 'font/woff'],
+  ['woff2', 'font/woff2'],
+  ['xml', 'text/xml'],
+  ['zip', 'application/zip'],
+]);
+
+function lookupMimeType(filePath: string): string | undefined {
+  const ext = path.extname(filePath).slice(1).toLowerCase();
+  return ext ? MIME_TYPES.get(ext) : undefined;
+}
 
 export interface ServeDirectoryOptions {
   /** Serve the entry point for extensionless HTML navigations that match no file. */
@@ -57,7 +103,7 @@ export async function serveDirectory(
         );
         const file = found ?? (navigation ? entry : undefined);
         if (!file) throw new Error('Not found');
-        const type = lookup(file) || 'application/octet-stream';
+        const type = lookupMimeType(file) || 'application/octet-stream';
         response.writeHead(200, {
           'content-type': type.startsWith('text/') ? `${type}; charset=utf-8` : type,
           'cache-control': 'no-store',

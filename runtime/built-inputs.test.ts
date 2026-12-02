@@ -36,6 +36,33 @@ test('serves a built shell and assets without exposing adjacent files or symlink
   await assert.rejects(serveDirectory(root, '../secret'), /within the asset directory/);
 });
 
+test('maps common web MIME types case-insensitively and falls back safely', async (t) => {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'mime-'));
+  t.after(() => fs.rm(temp, { recursive: true, force: true }));
+  await fs.writeFile(path.join(temp, 'index.html'), '<p>ok</p>');
+  await fs.writeFile(path.join(temp, 'styles.css'), 'body{}');
+  await fs.writeFile(path.join(temp, 'icon.PNG'), 'png');
+  await fs.writeFile(path.join(temp, 'data.json'), '{}');
+  await fs.writeFile(path.join(temp, 'font.woff2'), 'w');
+  await fs.writeFile(path.join(temp, 'blob.unknownext'), 'raw');
+  await fs.writeFile(path.join(temp, 'proto.toString'), 'raw');
+  const server = await serveDirectory(temp);
+  t.after(() => server.close());
+  for (const [file, expected] of [
+    ['index.html', 'text/html; charset=utf-8'],
+    ['styles.css', 'text/css; charset=utf-8'],
+    ['icon.PNG', 'image/png'],
+    ['data.json', 'application/json'],
+    ['font.woff2', 'font/woff2'],
+    ['blob.unknownext', 'application/octet-stream'],
+    ['proto.toString', 'application/octet-stream'],
+  ] as const) {
+    const res = await fetch(new URL(file, server.url));
+    assert.equal(res.status, 200, file);
+    assert.equal(res.headers.get('content-type'), expected, file);
+  }
+});
+
 test('host VRT serves Bazel sandbox links while rejecting URL traversal', async (t) => {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'host-shell-'));
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
