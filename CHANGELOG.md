@@ -26,6 +26,18 @@ Select compiled specs through the Bazel target's `tests` attribute. Use separate
 Bazel targets for independent suites and suite-owned fixtures for setup; see
 [the migration examples](docs/e2e.md#suite-selection-belongs-to-bazel).
 
+## 3.11.0 (2026-12-02)
+
+## What's Changed
+* chore: format Starlark with AGI's buildifier settings by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/157
+* chore: format sources with AGI's oxfmt settings by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/159
+* test: split credential-bearing URLs in fixtures by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/160
+* test: allow cold local browser runtime downloads by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/161
+* ci: prefer responsive official Ubuntu mirrors by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/162
+
+
+**Full Changelog**: https://github.com/perplexityai/rules_web_e2e/compare/v3.10.2...v3.11.0
+
 ## 3.10.2 (2026-11-17)
 
 ## What's Changed
