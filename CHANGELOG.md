@@ -26,6 +26,28 @@ Select compiled specs through the Bazel target's `tests` attribute. Use separate
 Bazel targets for independent suites and suite-owned fixtures for setup; see
 [the migration examples](docs/e2e.md#suite-selection-belongs-to-bazel).
 
+## 3.11.0 (2026-12-07)
+
+## What's Changed
+* chore: format Starlark with AGI's buildifier settings by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/157
+* chore: format sources with AGI's oxfmt settings by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/159
+* test: split credential-bearing URLs in fixtures by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/160
+* test: allow cold local browser runtime downloads by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/161
+* ci: prefer responsive official Ubuntu mirrors by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/162
+* chore(deps): update dependency bazel to v9.3.3 by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/147
+* chore(deps): update dependency lefthook to v2.2.4 by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/148
+* chore(deps): update dependency vite to v8.4.0 by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/149
+* chore(deps): update pnpm to v12.25.1 by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/150
+* chore(deps): update react by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/151
+* chore(deps): update dependency tar to v8 [security] by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/163
+* chore(deps): update bazel-contrib/setup-bazel action to v0.19.2 by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/164
+* chore(deps): update dependency node to v24.22.3 by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/165
+* chore(deps): update dependency tar to v8.0.4 by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/166
+* chore(deps): update bazel-contrib/publish-to-bcr action to v1.7.0 by @renovate[bot] in https://github.com/perplexityai/rules_web_e2e/pull/167
+
+
+**Full Changelog**: https://github.com/perplexityai/rules_web_e2e/compare/v3.10.2...v3.11.0
+
 ## 3.10.2 (2026-11-17)
 
 ## What's Changed
