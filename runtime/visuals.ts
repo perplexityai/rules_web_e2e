@@ -6,6 +6,8 @@ export interface ComponentVisualVrtOptions {
   viewport?: { width: number; height: number };
   deviceScaleFactor?: number;
   documentLanguage?: string;
+  /** Document `dir` for this capture. Portaled content inherits it. */
+  direction?: 'ltr' | 'rtl';
   theme?: 'light' | 'dark';
   /** Emulate the `forced-colors` media feature (Windows high contrast) for this capture. */
   forcedColors?: 'active' | 'none';
@@ -68,6 +70,7 @@ export function visualCaptures<Node>(
       )
         throw new Error(`Invalid hover selector: ${id}`);
       validateForcedColors(options.forcedColors);
+      validateDirection(options.direction);
       const screenshotName =
         options.screenshotName ??
         `${kebab(module.id.split('/').at(-1)!)}-${kebab(visual.visualId)}`;
@@ -154,6 +157,11 @@ function validateForcedColors(forcedColors: unknown): void {
     throw new Error('Invalid visual forced colors');
 }
 
+function validateDirection(direction: unknown): void {
+  if (direction !== undefined && direction !== 'ltr' && direction !== 'rtl')
+    throw new Error('Invalid visual direction');
+}
+
 function validateCaptureMode(capture: unknown): void {
   if (capture !== undefined && capture !== 'element' && capture !== 'viewport')
     throw new Error('Invalid visual capture mode');
@@ -199,6 +207,7 @@ export function validateCaptures(value: unknown): asserts value is VisualCapture
     if (item.theme !== undefined && item.theme !== 'light' && item.theme !== 'dark')
       throw new Error('Invalid visual theme');
     validateForcedColors(item.forcedColors);
+    validateDirection(item.direction);
     if (item.documentLanguage !== undefined && typeof item.documentLanguage !== 'string')
       throw new Error('Invalid visual language');
     if (

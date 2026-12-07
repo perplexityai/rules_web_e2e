@@ -40,6 +40,12 @@ const server = createServer((_request, response) => {
             throw new Error('vrt.forcedColors must emulate forced colors before capture');
         },
         vrt:{deviceScaleFactor:2, forcedColors:'active'}},
+      {visualId:'rtl', name:'rtl', render:()=>false,
+        beforeCapture() {
+          if (document.documentElement.dir !== 'rtl')
+            throw new Error('vrt.direction must set the document direction before mount');
+        },
+        vrt:{deviceScaleFactor:2, direction:'rtl'}},
       {visualId:'hover', name:'hover', render:()=> 'hover',
         beforeCapture() {
           const target = document.querySelector('#hover-target');
@@ -134,6 +140,7 @@ try {
         ['mobile', 390, 844],
         ['element', 200, 150],
         ['forced', 200, 150],
+        ['rtl', 200, 150],
         ['hover', 200, 150],
       ] as const) {
         const png = fs.readFileSync(path.join(temp, scale, `capture-${id}.png`));

@@ -38,6 +38,7 @@ if (process.env.VRT_DISCOVER === '1') {
         }
         await page.evaluate(async (visual) => {
           if (visual.documentLanguage) document.documentElement.lang = visual.documentLanguage;
+          if (visual.direction) document.documentElement.dir = visual.direction;
           await window.rulesVisuals.mount({ story: visual.id });
         }, visual);
         if (visual.hoverSelector) await page.locator(visual.hoverSelector).hover();

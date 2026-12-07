@@ -312,16 +312,16 @@ See [E2E configuration](e2e.md).
 
 Import from `@rules-web-e2e/vrt/visual`:
 
-| Export                                    | Contract                                                                                                                   |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `ComponentVisualModule<Node>`             | Stable `id`, `title`, readonly `visuals`; optional `renderShell(children)`                                                 |
-| `ComponentVisual<Node>`                   | Stable `visualId`, `name`, `render(props?)`; optional async `beforeCapture`, `getScreenshotElement`, and `vrt`             |
-| `ComponentVisualVrtOptions`               | `capture`, `screenshotName`, `viewport`, `deviceScaleFactor`, `documentLanguage`, `theme`, `forcedColors`, `hoverSelector` |
-| `VisualCapture`                           | VRT options plus `id`, `name`, `screenshotName`                                                                            |
-| `VisualGallery`                           | `captures`, async `mount({story, props})`, `prepareCapture()`, `unmount()`                                                 |
-| `visualCaptures(modules)`                 | Metadata for VRT-enabled cases                                                                                             |
-| `validateCaptures(value)`                 | Asserts nonempty, valid, unique `VisualCapture[]`                                                                          |
-| `installVisualGallery(modules, renderer)` | Installs `window.mount`, `window.unmount`, `window.rulesVisuals`                                                           |
+| Export                                    | Contract                                                                                                                                |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `ComponentVisualModule<Node>`             | Stable `id`, `title`, readonly `visuals`; optional `renderShell(children)`                                                              |
+| `ComponentVisual<Node>`                   | Stable `visualId`, `name`, `render(props?)`; optional async `beforeCapture`, `getScreenshotElement`, and `vrt`                          |
+| `ComponentVisualVrtOptions`               | `capture`, `screenshotName`, `viewport`, `deviceScaleFactor`, `documentLanguage`, `direction`, `theme`, `forcedColors`, `hoverSelector` |
+| `VisualCapture`                           | VRT options plus `id`, `name`, `screenshotName`                                                                                         |
+| `VisualGallery`                           | `captures`, async `mount({story, props})`, `prepareCapture()`, `unmount()`                                                              |
+| `visualCaptures(modules)`                 | Metadata for VRT-enabled cases                                                                                                          |
+| `validateCaptures(value)`                 | Asserts nonempty, valid, unique `VisualCapture[]`                                                                                       |
+| `installVisualGallery(modules, renderer)` | Installs `window.mount`, `window.unmount`, `window.rulesVisuals`                                                                        |
 
 Modules are registered explicitly; filenames do not discover them.
 Mount IDs are `${module.id}/${visual.visualId}`.
