@@ -49,13 +49,12 @@ export function assemble(
   fs.mkdirSync(root);
   try {
     for (const archive of archives) {
-      tar.x({
+      tar.extractSync({
         file: archive,
         cwd: root,
-        sync: true,
         strict: true,
         filter: (name, entry) => {
-          if (!(entry instanceof tar.ReadEntry)) throw new Error('Expected archive entry');
+          if (!(entry instanceof tar.ReadEntrySync)) throw new Error('Expected archive entry');
           if (name.startsWith('/') || name.split('/').includes('..'))
             throw new Error(`Runtime archive path escapes archive root: ${name}`);
           if (path.posix.basename(name).startsWith('.wh.'))
