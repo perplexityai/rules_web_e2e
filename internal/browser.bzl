@@ -298,12 +298,17 @@ def browser_test(
     if browser:
         remote_browser_test(name, browser, common["env"], args, tags, timeout, data, target_platform, visual, target_arch, worker_sha256, host_vrt, execution, exec_properties, shard_count)
         return
+
+    # A remote executor would receive the caller's inherited values, often
+    # credentials, in the action it stores and runs. PLAYWRIGHT_BROWSERS_PATH
+    # carries none.
+    host_tags = ["no-remote-exec"] if env_inherit and "no-remote-exec" not in tags else []
     js_test(
         name = name,
         patch_node_fs = True,
         args = args,
         env_inherit = browser_env_inherit + env_inherit,
-        tags = ["browser_process_test" if process_owned else "visual_test" if visual else "component_browser_test" if component else "e2e_test"] + tags,
+        tags = ["browser_process_test" if process_owned else "visual_test" if visual else "component_browser_test" if component else "e2e_test"] + tags + host_tags,
         timeout = timeout,
         shard_count = shard_count,
         **common
