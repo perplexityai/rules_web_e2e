@@ -309,7 +309,7 @@ It host execution, not sandboxed browser mode.
 Bazel still owns spec selection, timeouts, output reports, and scratch cleanup.
 Fixtures must close their browser/context during normal teardown.
 Runner snapshots descendant process groups before timeout/cancellation, terminates them, and waits before deleting scratch.
-Host process suites require `/bin/ps` (Linux/macOS).
+Host process suites read `/proc` on Linux and require `/bin/ps` on macOS.
 Callers remain responsible for processes that reparent themselves before cleanup.
 Do not set `testDir`, `testMatch`, or `testIgnore` in compiled config.
 `browser`, `server`, `shell`, and base-URL rule options not supported; use `web_e2e_test` for managed browser/server execution.

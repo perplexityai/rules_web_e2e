@@ -47,7 +47,7 @@ See [worker setup](worker-preset.md), [local Linux](local-linux.md), and [host b
 | `target_arch`                             | `"x64"`                          | `"x64"` or `"arm64"`; actiond ARM64 supports VRT, local ARM64 supports all declared-browser suites                      |
 | `target_platform`                         | Linux platform for `target_arch` | Fixture/input platform; must match runtime OS/CPU and native ABI                                                        |
 | `worker_sha256`                           | Preset digest on actiond x64     | Custom worker binary lowercase 64-digit SHA256; actiond ARM64 defaults empty; scopes identity to browser actions        |
-| `exec_properties`                         | `{}`                             | Supported only with `execution = "local"`; included in job inputs                                                       |
+| `exec_properties`                         | `{}`                             | Set on host test actions; with `browser`, supported only with `execution = "local"` and included in job inputs          |
 | `data`                                    | `[]`                             | Additional runtime files, executables, and assets                                                                       |
 | `runtime_only`                            | `True`                           | Filter source/type/debug inputs and repository-owned directory maps; npm packages and explicit `data` remain unfiltered |
 | `env` / `env_inherit`                     | `{}` / `[]`                      | Explicit values / inherited names; inheritance unsupported with `browser`                                               |

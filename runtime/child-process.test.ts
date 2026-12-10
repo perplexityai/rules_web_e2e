@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { test } from 'node:test';
 
-import { manageChild } from './child-process.js';
+import { manageChild, processTable } from './child-process.js';
 
 for (const detached of [false, true]) {
   test(
@@ -104,9 +104,5 @@ test('stop also terminates detached descendant groups', { timeout: 10_000 }, asy
   });
   managed.stop();
   await managed.closed;
-  const rows = execFileSync('/bin/ps', ['-axo', 'pid=,stat='], { encoding: 'utf8' })
-    .trim()
-    .split('\n')
-    .map((line) => line.trim().split(/\s+/));
-  assert(!rows.some(([id, state]) => Number(id) === pid && !state.startsWith('Z')));
+  assert(!processTable().some((row) => row.pid === pid && !row.state.startsWith('Z')));
 });

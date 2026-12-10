@@ -1,7 +1,31 @@
 import { execFileSync, type ChildProcess } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+
+type ProcessRow = { pid: number; parent: number; group: number; state: string };
+
+// Linux reads /proc directly so runners need no ps binary.
+function procTable(): ProcessRow[] {
+  const rows: ProcessRow[] = [];
+  for (const entry of readdirSync('/proc')) {
+    if (!/^\d+$/.test(entry)) continue;
+    let stat: string;
+    try {
+      stat = readFileSync(`/proc/${entry}/stat`, 'utf8');
+    } catch {
+      continue; // Exited since the listing.
+    }
+    // The command name is parenthesized and may contain spaces or parentheses.
+    const end = stat.lastIndexOf(')');
+    if (end === -1) continue; // Not a stat line; skip it rather than misparse it.
+    const [state, parent, group] = stat.slice(end + 2).split(' ');
+    rows.push({ pid: Number(entry), parent: Number(parent), group: Number(group), state });
+  }
+  return rows;
+}
 
 // Host-only process suites can launch Electron/browser children in new groups.
-function processTable() {
+export function processTable(): ProcessRow[] {
+  if (process.platform === 'linux') return procTable();
   return execFileSync('/bin/ps', ['-axo', 'pid=,ppid=,pgid=,stat='], {
     encoding: 'utf8',
     timeout: 1000,

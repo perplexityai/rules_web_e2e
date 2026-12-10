@@ -209,7 +209,7 @@ def browser_test(
             fail("snapshot_dir must be a relative directory without dot segments")
     elif snapshots:
         fail("snapshots requires snapshot_dir")
-    if exec_properties and execution != "local":
+    if exec_properties and browser and execution != "local":
         fail("exec_properties is supported for execution = local")
     if target_arch not in ["x64", "arm64"]:
         fail("target_arch must be x64 or arm64")
@@ -311,6 +311,7 @@ def browser_test(
         tags = ["browser_process_test" if process_owned else "visual_test" if visual else "component_browser_test" if component else "e2e_test"] + tags + host_tags,
         timeout = timeout,
         shard_count = shard_count,
+        exec_properties = exec_properties,
         **common
     )
 
