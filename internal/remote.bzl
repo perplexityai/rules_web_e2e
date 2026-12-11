@@ -142,7 +142,7 @@ def _remote_impl(ctx):
         },
         is_executable = True,
     )
-    return [DefaultInfo(executable = executable, runfiles = runfiles.merge(bash_runfiles).merge(ctx.runfiles(files = [job, library, toybox])))]
+    return [DefaultInfo(executable = executable, runfiles = runfiles.merge(bash_runfiles).merge(ctx.runfiles(files = [job, toybox] + library_files)))]
 
 def _artifact_impl(ctx):
     output = ctx.actions.declare_directory(ctx.label.name + ".results")

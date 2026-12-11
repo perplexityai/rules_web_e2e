@@ -7,15 +7,16 @@ def local_browser_launch(ctx, root, descriptor, runfiles, job):
     if descriptor["bash"] != "bin/bash" or descriptor["loader"] != loader or "lib" not in descriptor["libraryDirs"]:
         fail("execution = local requires bin/bash, the standard lib/ Linux loader, and lib in library_dirs; use linux_chromium_runtime")
     bash = ctx.attr._bash_runfiles[DefaultInfo].default_runfiles
-    library = [file for file in depset(
+    library_files = depset(
         [link.target_file for link in bash.root_symlinks.to_list()],
         transitive = [bash.files],
-    ).to_list() if file.basename == "runfiles.bash"][0]
+    ).to_list()
+    library = [file for file in library_files if file.basename == "runfiles.bash"][0]
     hosts = ctx.actions.declare_file(ctx.label.name + ".hosts")
     nsswitch = ctx.actions.declare_file(ctx.label.name + ".nsswitch.conf")
     ctx.actions.write(hosts, "127.0.0.1 localhost bazel-browser\n::1 localhost bazel-browser\n")
     ctx.actions.write(nsswitch, "hosts: files\n")
-    inputs = runfiles.merge(ctx.runfiles(files = [hosts, nsswitch])).merge(bash).merge(ctx.runfiles(files = [job, library, ctx.file.local_tools, ctx.file._runfiles_tools]))
+    inputs = runfiles.merge(ctx.runfiles(files = [hosts, nsswitch])).merge(bash).merge(ctx.runfiles(files = [job, ctx.file.local_tools, ctx.file._runfiles_tools] + library_files))
     mounts = {}
     for file in inputs.files.to_list():
         source = to_rlocation_path(ctx, file)
