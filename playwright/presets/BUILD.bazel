@@ -10,6 +10,13 @@ alias(
     visibility = ["//visibility:public"],
 )
 
+# Fonts and their fontconfig from the runtime's packages, without its libraries.
+alias(
+    name = "noble_20260901_fonts",
+    actual = "@rules_web_e2e_noble_20260901//:fonts",
+    visibility = ["//visibility:public"],
+)
+
 alias(
     name = "noble_20260901_arm64",
     actual = "@rules_web_e2e_noble_20260901_arm64//:runtime",

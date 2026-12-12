@@ -25,6 +25,11 @@ def _hub_impl(ctx):
         '    files = {path: path.removeprefix("runtime/") for path in glob(["runtime/**"], allow_empty = False)},',
         '    visibility = ["//visibility:public"],',
         ")",
+        "runtime_directory(",
+        '    name = "fonts",',
+        '    files = {path: path.removeprefix("runtime/") for path in glob(["runtime/etc/fonts/**", "runtime/fonts/**"], allow_empty = False)},',
+        '    visibility = ["//visibility:public"],',
+        ")",
     ]))
 
 _hub = repository_rule(implementation = _hub_impl, attrs = {

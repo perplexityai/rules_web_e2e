@@ -16,6 +16,8 @@ Unrelated package-management tools, OS setup files, and Mesa/LLVM GPU drivers om
 This preset targets headless software rendering.
 
 Font files and fontconfig policy retained as explicit rendering inputs.
+`noble_20260901_fonts` holds only `etc/fonts` (the fontconfig directory) and `fonts`, from the same packages.
+Set `FONTCONFIG_PATH` to an absolute path to its `etc/fonts`; fontconfig resolves `conf.d` under that path, so a relative one breaks.
 They not inferred from ELF dependencies.
 Adding custom fonts remains caller choice through `fonts`; changing system/font preset may require new screenshots.
 
