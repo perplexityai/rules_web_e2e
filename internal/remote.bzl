@@ -5,6 +5,7 @@ load("@web_e2e_worker_identity//:defs.bzl", "WORKER_SHA256")
 load("//internal/local:launch.bzl", "local_browser_launch")
 load("//internal/test_tools:defs.bzl", "TestToolsInfo")
 load("//playwright:defs.bzl", "BrowserRuntimeInfo")
+load(":runtime_paths.bzl", "runtime_library_path")
 load(":snapshots.bzl", "source_update")
 
 def _linux_impl(_settings, attr):
@@ -35,20 +36,6 @@ linux_platform = rule(
     },
 )
 
-# Prefer worker glibc to bundled libc so its loader and libraries stay paired.
-_WORKER_LIBRARIES = ":".join([
-    "/lib/x86_64-linux-gnu",
-    "/lib/aarch64-linux-gnu",
-    "/lib64",
-    "/lib",
-    "/usr/lib/x86_64-linux-gnu",
-    "/usr/lib/aarch64-linux-gnu",
-    "/usr/lib",
-])
-
-def _library_path(root, descriptor):
-    return _WORKER_LIBRARIES + ":" + ":".join([root + "/" + p for p in descriptor["libraryDirs"]])
-
 def _native_test(ctx, root, descriptor, runfiles, job):
     executable = ctx.actions.declare_file(ctx.label.name)
     setup = ctx.actions.declare_file(ctx.label.name + ".bash-env")
@@ -65,7 +52,7 @@ def _native_test(ctx, root, descriptor, runfiles, job):
         "#!/bin/bash",
         "set -euo pipefail",
         'root="$TEST_SRCDIR/%s"' % to_rlocation_path(ctx, root),
-        'export LD_LIBRARY_PATH="%s"' % _library_path("$root", descriptor),
+        'export LD_LIBRARY_PATH="%s"' % runtime_library_path("$root", descriptor),
         'exec "$root/%s" "$TEST_SRCDIR/%s" "$TEST_SRCDIR/%s" "$@"' % (
             descriptor["node"],
             to_rlocation_path(ctx, ctx.file._bootstrap),
@@ -137,7 +124,7 @@ def _remote_impl(ctx):
             "%{runtime}": to_rlocation_path(ctx, root),
             "%{bootstrap}": to_rlocation_path(ctx, ctx.file._bootstrap),
             "%{job}": to_rlocation_path(ctx, job),
-            "%{library_path}": _library_path("$root", descriptor),
+            "%{library_path}": runtime_library_path("$root", descriptor),
             "%{node}": descriptor["node"],
         },
         is_executable = True,

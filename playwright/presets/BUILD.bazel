@@ -2,6 +2,7 @@ exports_files([
     "linux_amd64_20260921.json",
     "noble_20260901.json",
     "noble_20260901_arm64.json",
+    "noble_20260901_chromium.json",
 ])
 
 alias(
@@ -14,6 +15,13 @@ alias(
 alias(
     name = "noble_20260901_fonts",
     actual = "@rules_web_e2e_noble_20260901//:fonts",
+    visibility = ["//visibility:public"],
+)
+
+# The headless-shell set plus the libraries only full Chromium loads.
+alias(
+    name = "noble_20260901_chromium",
+    actual = "@rules_web_e2e_noble_20260901//:noble_20260901_chromium",
     visibility = ["//visibility:public"],
 )
 

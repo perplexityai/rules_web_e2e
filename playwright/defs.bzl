@@ -1,33 +1,33 @@
 """A reusable, version-matched Playwright runtime."""
 
 load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
+load("//internal:runtime_paths.bzl", "relative_path")
 
 PlaywrightInfo = provider(fields = ["test", "core", "core_file", "version"])
 
-BrowserRuntimeInfo = provider(fields = ["descriptor", "root_file"])
-
-def _relative_path(value, name):
-    if not value or value.startswith("/") or any([p in ["", ".", ".."] for p in value.split("/")]):
-        fail(name + " must be a nonempty relative path without dot segments")
-    return value
+BrowserRuntimeInfo = provider(fields = {
+    "descriptor": "Runfiles-relative runtime layout.",
+    "root_file": "Declared runtime directory.",
+    "full_chromium": "Whether the libraries also cover full Chromium, not only the headless shell.",
+})
 
 def _browser_runtime_impl(ctx):
     if not ctx.file.root.is_directory:
         fail("browser_runtime root must be a declared directory containing the Linux runtime")
     descriptor = {
         "root": to_rlocation_path(ctx, ctx.file.root),
-        "executable": _relative_path(ctx.attr.executable, "executable"),
-        "node": _relative_path(ctx.attr.node, "node"),
-        "ffmpeg": _relative_path(ctx.attr.ffmpeg, "ffmpeg") if ctx.attr.ffmpeg else "",
-        "loader": _relative_path(ctx.attr.loader, "loader"),
-        "bash": _relative_path(ctx.attr.bash, "bash"),
-        "libraryDirs": [_relative_path(p, "library_dirs") for p in ctx.attr.library_dirs],
-        "fontconfig": _relative_path(ctx.attr.fontconfig, "fontconfig"),
+        "executable": relative_path(ctx.attr.executable, "executable"),
+        "node": relative_path(ctx.attr.node, "node"),
+        "ffmpeg": relative_path(ctx.attr.ffmpeg, "ffmpeg") if ctx.attr.ffmpeg else "",
+        "loader": relative_path(ctx.attr.loader, "loader"),
+        "bash": relative_path(ctx.attr.bash, "bash"),
+        "libraryDirs": [relative_path(p, "library_dirs") for p in ctx.attr.library_dirs],
+        "fontconfig": relative_path(ctx.attr.fontconfig, "fontconfig"),
         "arch": ctx.attr.arch,
     }
     return [
         DefaultInfo(files = depset([ctx.file.root]), runfiles = ctx.runfiles(files = [ctx.file.root])),
-        BrowserRuntimeInfo(descriptor = descriptor, root_file = ctx.file.root),
+        BrowserRuntimeInfo(descriptor = descriptor, root_file = ctx.file.root, full_chromium = ctx.attr.full_chromium),
     ]
 
 browser_runtime = rule(
@@ -43,6 +43,7 @@ browser_runtime = rule(
         "library_dirs": attr.string_list(mandatory = True),
         "fontconfig": attr.string(mandatory = True),
         "arch": attr.string(default = "x64", values = ["x64", "arm64"]),
+        "full_chromium": attr.bool(doc = "Set when `root` also holds full Chromium's libraries, so `playwright_browsers_path` may run `chromium` on it."),
     },
 )
 

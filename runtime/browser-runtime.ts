@@ -46,8 +46,9 @@ export function browserRuntime(inputs: string, runtime: BrowserRuntime, host = f
     node: resolve(runtime.node),
     env: {
       VRT_CHROMIUM_EXECUTABLE: resolve(runtime.executable),
-      LD_LIBRARY_PATH:
-        workerLibraryPath + path.delimiter + runtime.libraryDirs.map(resolve).join(path.delimiter),
+      LD_LIBRARY_PATH: [workerLibraryPath, ...runtime.libraryDirs.map(resolve)].join(
+        path.delimiter,
+      ),
       FONTCONFIG_PATH: resolve(runtime.fontconfig),
     },
   };

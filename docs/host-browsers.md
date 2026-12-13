@@ -134,6 +134,31 @@ No dot segments.
 No directory scan.
 Pass this target in test `data` and set `PLAYWRIGHT_BROWSERS_PATH = "$(rootpath :browsers)"` as before.
 
+## Run the headless shell from a declared runtime
+
+`playwright_browsers_path` lays out Playwright cache directories as runfiles without copying them.
+With `runtime`, the headless-shell entry is a launcher that runs the `linux_chromium_runtime` binary with its libraries and fonts, so hosts need no browser packages:
+
+```starlark
+load("@rules_web_e2e//playwright:browser.bzl", "playwright_browsers_path")
+
+playwright_browsers_path(
+    name = "browsers",
+    chromium_headless_shell = ":chromium_headless_shell",  # chromium_headless_shell-<revision>
+    ffmpeg = ":ffmpeg",  # ffmpeg-<revision>
+    runtime = select({
+        "@platforms//os:linux": ":linux_browser",
+        "//conditions:default": None,
+    }),
+)
+```
+
+Pass it in test `data` and set `PLAYWRIGHT_BROWSERS_PATH` to `<package>/browsers`.
+The launcher uses the worker-first library path of native runtime tests, so the host glibc must be at least the preset's.
+An optional `chromium` directory (`chromium-<revision>`) gets the same launcher at `chromium_path`, running the real binary from its own directory on the runtime's libraries.
+It requires `linux_chromium_runtime(full_chromium = True)`, whose preset adds the libraries the headless shell does not load.
+`chromium-headless-shell/` and `chromium/` alias both directories for callers that launch Chromium without Playwright.
+
 To upgrade, change caller's Chromium pin and compatible Playwright npm packages (including `playwright_runtime(version = ...)`).
 Update `rules_browsers` catalog pin if necessary.
 Select FFmpeg download revision listed in new Playwright package's `browsers.json`; helper handles its cache directory name.

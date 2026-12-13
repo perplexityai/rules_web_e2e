@@ -11,6 +11,10 @@ Callers can replace preset through `linux_chromium_runtime(system=...)`.
 Chromium and Node remain caller-owned inputs.
 
 Manifest's `paths` selects ELF dependency closure for example's Chrome for Testing 153 headless shell (including its bundled graphics libraries), Node 24, and Bash/env/dirname/uname/readlink.
+`noble_20260901_chromium` adds the libraries only Playwright's full Chromium `chrome-linux64` build loads (cairo, pango, CUPS and their dependencies); `linux_chromium_runtime(full_chromium = True)` selects it.
+Its manifest `extends` `noble_20260901` and lists only the added packages and paths; the extension merges them and fails if it re-pins a shared package or remaps a shared path.
+It stays a separate preset so headless-shell and font-only consumers do not fetch those packages; both x64 presets share package repositories, so common packages download once, and each consumer extracts only the runtime it uses.
+`noble_20260901_arm64` selects only the headless shell, Node and shell closure, since no arm64 consumer runs full Chromium yet.
 NSS's dynamically loaded `libnssckbi`, `libsoftokn3`, `libfreebl3`, and `libfreeblpriv3` modules included explicitly.
 Unrelated package-management tools, OS setup files, and Mesa/LLVM GPU drivers omitted.
 This preset targets headless software rendering.
