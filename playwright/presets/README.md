@@ -1,7 +1,8 @@
 # Optional Linux runtime preset
 
 `noble_20260901` file selection, not Ubuntu installation.
-Its lock pins Ubuntu Noble archives from 2026-09-01.
+Its lock pins Ubuntu Noble archives from 2026-09-01 (glibc 2.39, for actiond's glibc 2.39 worker and Ubuntu 24.04+ hosts).
+`jammy_20260901` (and `jammy_20260901_chromium` / `jammy_20260901_fonts`) pins Ubuntu 22.04 Jammy archives from 2026-09-01 where every bundled ELF requires `GLIBC <= 2.35`, so it runs on standard RBE workers with glibc 2.35+ (e.g. Ubuntu 22.04/24.04, Debian 12+) as well as `execution = "local"`.
 Bazel downloads and verifies the `.deb` files, then extracts their inner `data.tar.*` payloads into one repository.
 Selected links resolve inside that repository.
 A declared coreutils action copies selected files into the runtime directory.

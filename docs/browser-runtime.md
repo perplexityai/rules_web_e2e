@@ -42,6 +42,7 @@ Paths must be relative, with no dot segments.
 Directories are not scanned.
 `node` actual Linux Node executable, not launcher script.
 This helper supplies executable/loader paths and assembles default `@rules_web_e2e//playwright/presets:noble_20260901` library/font preset.
+For standard Linux RBE workers running glibc 2.35+ (e.g. Ubuntu 22.04/24.04 or Debian 12+), pass `system = "@rules_web_e2e//playwright/presets:jammy_20260901"` (or `jammy_20260901_chromium` with `full_chromium = True`) alongside `execution = "rbe"`.
 Its package URLs and checksums checked in; consumers do not resolve APT dependencies.
 Bazel extracts these pinned package payloads while fetching the preset.
 The TS archive unpacker is not used for default system presets.

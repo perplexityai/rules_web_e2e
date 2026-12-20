@@ -69,6 +69,7 @@ def _native_test(ctx, root, descriptor, runfiles, job):
             "USER": "test",
             "LANG": "C.UTF-8",
             "TZ": "UTC",
+            "VRT_EXECUTION": ctx.attr.execution,
             "VRT_HOST_EXECUTION": "1" if ctx.attr.host_vrt else "0",
         }),
         testing.ExecutionInfo({"no-remote": "1"} if ctx.attr.host_vrt else {"no-local": "1"}),
@@ -97,7 +98,7 @@ def _remote_impl(ctx):
         "output": "",
         "mode": ctx.attr.mode,
         # Include caller execution properties in each cache layer.
-        "execution_properties": ctx.attr.exec_properties if ctx.attr.execution == "local" else {},
+        "execution_properties": ctx.attr.exec_properties if ctx.attr.execution in ["local", "rbe"] else {},
     }))
     descriptor = browser.descriptor
     if ctx.attr.execution == "local":
@@ -151,6 +152,7 @@ def _artifact_impl(ctx):
             "TMPDIR": "/tmp",
             "LANG": "C.UTF-8",
             "TZ": "UTC",
+            "VRT_EXECUTION": ctx.attr.execution,
             "VRT_HOST_EXECUTION": "1" if ctx.attr.host_vrt else "0",
         },
         execution_requirements = requirements,
@@ -218,16 +220,18 @@ _native_arm64_browser_test = rule(
 
 def remote_browser_test(name, browser, env, args, tags, timeout, data, target_platform, visual, target_arch, worker_sha256 = None, host_vrt = False, execution = "actiond", exec_properties = {}, shard_count = 0):
     """Run native browser tests and produce downloadable VRT captures."""
+    if execution == "rbe" and worker_sha256 != None:
+        fail("worker_sha256 is only supported for execution = actiond")
     if worker_sha256 != None and (len(worker_sha256) != 64 or any([c not in "0123456789abcdef" for c in worker_sha256.elems()])):
         fail("worker_sha256 must be a lowercase SHA256 digest")
     if worker_sha256 == None:
-        worker_sha256 = WORKER_SHA256 if target_arch == "x64" else ""
-    execution_properties = {} if host_vrt or execution == "local" else {"libc": "glibc2.39", "requires-bash": ""}
-    if worker_sha256 and not host_vrt and execution != "local":
+        worker_sha256 = WORKER_SHA256 if target_arch == "x64" and execution == "actiond" else ""
+    execution_properties = {"libc": "glibc2.39", "requires-bash": ""} if execution == "actiond" and not host_vrt else {}
+    if worker_sha256 and execution == "actiond" and not host_vrt:
         execution_properties["actiond-worker-sha256"] = worker_sha256
     execution_properties.update(exec_properties)
     constraints = [Label("@platforms//os:linux"), Label("@platforms//cpu:" + ("x86_64" if target_arch == "x64" else "arm64"))]
-    if not visual and target_arch == "arm64" and execution != "local":
+    if not visual and target_arch == "arm64" and execution == "actiond":
         fail("ARM64 isolated execution currently supports VRT only; omit browser for host interaction tests")
     native_test = _native_arm64_browser_test if target_arch == "arm64" else _native_browser_test
     local_tools = Label("//internal/local:tools" + ("_arm64" if target_arch == "arm64" else "")) if execution == "local" else None

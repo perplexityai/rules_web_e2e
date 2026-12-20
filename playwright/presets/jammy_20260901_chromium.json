@@ -1,0 +1,342 @@
+{
+  "extends": "jammy_20260901",
+  "packages": [
+    {
+      "name": "libavahi-client3",
+      "version": "0.8-5ubuntu5.5",
+      "sha256": "4c4a1aba2bb173f2b238f34d236664a1f695ffccb56aef3abba797393f52ccac",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/a/avahi/libavahi-client3_0.8-5ubuntu5.5_amd64.deb"
+      ]
+    },
+    {
+      "name": "libavahi-common3",
+      "version": "0.8-5ubuntu5.5",
+      "sha256": "4a1c7c6aa1c1832e7aa703dce1c4f9b6970d7df47243d8f5352fd22b2fb2fac6",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/a/avahi/libavahi-common3_0.8-5ubuntu5.5_amd64.deb"
+      ]
+    },
+    {
+      "name": "libbrotli1",
+      "version": "1.0.9-2build6",
+      "sha256": "8e6aa2dfd44df287b9fb227862f3b6062ec074dd39a247874edfe12e1dcc3841",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/b/brotli/libbrotli1_1.0.9-2build6_amd64.deb"
+      ]
+    },
+    {
+      "name": "libbz2-1.0",
+      "version": "1.0.8-5ubuntu0.1",
+      "sha256": "2fd35bb1ac601fa1bf35da2fa08dba3541766ca791927342b5efcb18ef17aecb",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/b/bzip2/libbz2-1.0_1.0.8-5ubuntu0.1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libcairo2",
+      "version": "1.16.0-5ubuntu2.1",
+      "sha256": "096c5309b8fb37aeb32636f13c58309005ef4aa73aaa4c4299c2e824c1fbd359",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/c/cairo/libcairo2_1.16.0-5ubuntu2.1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libcom-err2",
+      "version": "1.46.5-2ubuntu1.2",
+      "sha256": "552bc8169451cfdcf174a8da845b13ced0a55777149af5cf47491193161ed791",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/e/e2fsprogs/libcom-err2_1.46.5-2ubuntu1.2_amd64.deb"
+      ]
+    },
+    {
+      "name": "libcups2",
+      "version": "2.4.1op1-1ubuntu4.21",
+      "sha256": "563f1355772c47290633c0283e6c53f6ba109d4961dee3397c9ed96359722630",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/c/cups/libcups2_2.4.1op1-1ubuntu4.21_amd64.deb"
+      ]
+    },
+    {
+      "name": "libdatrie1",
+      "version": "0.2.13-2",
+      "sha256": "7203107da01abcaf8f88db41e4ccc949285e20326edacdfe59ebb321a16026a0",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libd/libdatrie/libdatrie1_0.2.13-2_amd64.deb"
+      ]
+    },
+    {
+      "name": "libfontconfig1",
+      "version": "2.13.1-4.2ubuntu5",
+      "sha256": "6be0c141aed23d9eb801658d248fd667bea2b8a9ccab4db7b596a69ffe3393fd",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/f/fontconfig/libfontconfig1_2.13.1-4.2ubuntu5_amd64.deb"
+      ]
+    },
+    {
+      "name": "libfreetype6",
+      "version": "2.11.1+dfsg-1ubuntu0.3",
+      "sha256": "729f5a3a72069ddcef6a54f6825178667477625574925504594769665897afbc",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/f/freetype/libfreetype6_2.11.1+dfsg-1ubuntu0.3_amd64.deb"
+      ]
+    },
+    {
+      "name": "libfribidi0",
+      "version": "1.0.8-2ubuntu3.1",
+      "sha256": "75d7d833d35a0eef11501c542bd31c0b52fc937be0fcc08384674455439223a1",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/f/fribidi/libfribidi0_1.0.8-2ubuntu3.1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libgmp10",
+      "version": "2:6.2.1+dfsg-3ubuntu1",
+      "sha256": "d199a77e11701d4d620dd4f62e05740e3072dce893856ea3bbaa6ae9fa19fef1",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/g/gmp/libgmp10_6.2.1+dfsg-3ubuntu1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libgnutls30",
+      "version": "3.7.3-4ubuntu1.9",
+      "sha256": "65e08f0b5d1e620cc5cc9478cd1035f83ea752a6fae23141afd2d111a8f6c555",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/g/gnutls28/libgnutls30_3.7.3-4ubuntu1.9_amd64.deb"
+      ]
+    },
+    {
+      "name": "libgraphite2-3",
+      "version": "1.3.14-1ubuntu0.1",
+      "sha256": "fefc2bc510b80a7a2a8570352be4f0bf9e2d36d122d2c8316cfa008103a2a7e5",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/g/graphite2/libgraphite2-3_1.3.14-1ubuntu0.1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libgssapi-krb5-2",
+      "version": "1.19.2-2ubuntu0.8",
+      "sha256": "eae58c03ae123a35a36ba627ad7e699407665132219da8686d092e4510189fb2",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/k/krb5/libgssapi-krb5-2_1.19.2-2ubuntu0.8_amd64.deb"
+      ]
+    },
+    {
+      "name": "libharfbuzz0b",
+      "version": "2.7.4-1ubuntu3.2",
+      "sha256": "e895a3c842c60296549d09c2ffafb4098b853e501e28dc8de710b90357007616",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/h/harfbuzz/libharfbuzz0b_2.7.4-1ubuntu3.2_amd64.deb"
+      ]
+    },
+    {
+      "name": "libhogweed6",
+      "version": "3.7.3-1build2",
+      "sha256": "2402ac51ebc760799b01f3fd4933126c5eb446e5b043832601fb589f5e50c363",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/n/nettle/libhogweed6_3.7.3-1build2_amd64.deb"
+      ]
+    },
+    {
+      "name": "libidn2-0",
+      "version": "2.3.2-2build1",
+      "sha256": "bc935e1871aa4a75d3f4ff549af32b7316aecfbea2200d85055878767b8398c8",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libi/libidn2/libidn2-0_2.3.2-2build1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libk5crypto3",
+      "version": "1.19.2-2ubuntu0.8",
+      "sha256": "b3bc3cfae9aa0627696bc7ab7e14f5fbfb7a7bdb663eb31b5ea8b36d224c64a0",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/k/krb5/libk5crypto3_1.19.2-2ubuntu0.8_amd64.deb"
+      ]
+    },
+    {
+      "name": "libkeyutils1",
+      "version": "1.6.1-2ubuntu3",
+      "sha256": "940daf78ee0229549b4eabc92ffd79dd038ed96a44e2e912305a23540cf22a0a",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/k/keyutils/libkeyutils1_1.6.1-2ubuntu3_amd64.deb"
+      ]
+    },
+    {
+      "name": "libkrb5-3",
+      "version": "1.19.2-2ubuntu0.8",
+      "sha256": "66b4243655dd82e2ca25a76a9b587986b42589e4d39943a44c733b7a6902010c",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/k/krb5/libkrb5-3_1.19.2-2ubuntu0.8_amd64.deb"
+      ]
+    },
+    {
+      "name": "libkrb5support0",
+      "version": "1.19.2-2ubuntu0.8",
+      "sha256": "e678de61ab524644aeea7b42499f8143d5ed7019c698070ca84283da70eb3f57",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/k/krb5/libkrb5support0_1.19.2-2ubuntu0.8_amd64.deb"
+      ]
+    },
+    {
+      "name": "libnettle8",
+      "version": "3.7.3-1build2",
+      "sha256": "6da09e685e5587f8873f662b007de45f75424fb33d2c4a51837380e683d33c7e",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/n/nettle/libnettle8_3.7.3-1build2_amd64.deb"
+      ]
+    },
+    {
+      "name": "libp11-kit0",
+      "version": "0.24.0-6ubuntu0.1",
+      "sha256": "9d949950970a062a81051a78ec4075b8dba608f063afaa5c8752a612d139a9b5",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/p/p11-kit/libp11-kit0_0.24.0-6ubuntu0.1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libpango-1.0-0",
+      "version": "1.50.6+ds-2ubuntu1",
+      "sha256": "cbc98b6f1676ea97454639c573f81ac7578224b7733dc80b377eca82d1eb0c86",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/p/pango1.0/libpango-1.0-0_1.50.6+ds-2ubuntu1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libpixman-1-0",
+      "version": "0.40.0-1ubuntu0.22.04.1",
+      "sha256": "ebcd65ac9bff8412e07d9d54f754d832169de71f1744bdb2ca10744bb5554e73",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/p/pixman/libpixman-1-0_0.40.0-1ubuntu0.22.04.1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libpng16-16",
+      "version": "1.6.37-3ubuntu0.6",
+      "sha256": "c50e4291d15bbe3489245f773ad1d2cdb63b1753a1382a393ad34ce1b8d70358",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libp/libpng1.6/libpng16-16_1.6.37-3ubuntu0.6_amd64.deb"
+      ]
+    },
+    {
+      "name": "libtasn1-6",
+      "version": "4.18.0-4ubuntu0.2",
+      "sha256": "a0903b4fae3ac2548a22d8822382e6d23586e42196d83ff67e82df36cd39fc6c",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libt/libtasn1-6/libtasn1-6_4.18.0-4ubuntu0.2_amd64.deb"
+      ]
+    },
+    {
+      "name": "libthai0",
+      "version": "0.1.29-1build1",
+      "sha256": "cf035ace18e725828442635a90109a05958a2f0941eaddeac863cd0145e47f73",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libt/libthai/libthai0_0.1.29-1build1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libunistring2",
+      "version": "1.0-1",
+      "sha256": "988fb59de6a0a313844277e8a6e45d3dc16f5ea75a603a46b16b936426f0ac65",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libu/libunistring/libunistring2_1.0-1_amd64.deb"
+      ]
+    },
+    {
+      "name": "libuuid1",
+      "version": "2.37.2-4ubuntu3.6",
+      "sha256": "97eaa1090c2e7ddaad55d58f9d0d7907d64b70f89228405d68a7ce7d56a89d67",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/u/util-linux/libuuid1_2.37.2-4ubuntu3.6_amd64.deb"
+      ]
+    },
+    {
+      "name": "libxcb-render0",
+      "version": "1.14-3ubuntu3",
+      "sha256": "26d331ed6e1219485dbd6a35b7c9cf552e1470f41bf2158b44a1331405f05250",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libx/libxcb/libxcb-render0_1.14-3ubuntu3_amd64.deb"
+      ]
+    },
+    {
+      "name": "libxcb-shm0",
+      "version": "1.14-3ubuntu3",
+      "sha256": "6d86c9ea2666276c862e64e8a1daa6cb1dd3e4da5ad9165eeb2507311c8a09bd",
+      "urls": [
+        "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libx/libxcb/libxcb-shm0_1.14-3ubuntu3_amd64.deb"
+      ]
+    }
+  ],
+  "paths": {
+    "lib/x86_64-linux-gnu/libbz2.so.1.0": "lib/libbz2.so.1.0",
+    "lib/x86_64-linux-gnu/libcom_err.so.2": "lib/libcom_err.so.2",
+    "lib/x86_64-linux-gnu/libkeyutils.so.1": "lib/libkeyutils.so.1",
+    "lib/x86_64-linux-gnu/libresolv.so.2": "lib/libresolv.so.2",
+    "usr/lib/x86_64-linux-gnu/libavahi-client.so.3": "lib/libavahi-client.so.3",
+    "usr/lib/x86_64-linux-gnu/libavahi-common.so.3": "lib/libavahi-common.so.3",
+    "usr/lib/x86_64-linux-gnu/libbrotlicommon.so.1": "lib/libbrotlicommon.so.1",
+    "usr/lib/x86_64-linux-gnu/libbrotlidec.so.1": "lib/libbrotlidec.so.1",
+    "usr/lib/x86_64-linux-gnu/libcairo.so.2": "lib/libcairo.so.2",
+    "usr/lib/x86_64-linux-gnu/libcups.so.2": "lib/libcups.so.2",
+    "usr/lib/x86_64-linux-gnu/libdatrie.so.1": "lib/libdatrie.so.1",
+    "usr/lib/x86_64-linux-gnu/libfontconfig.so.1": "lib/libfontconfig.so.1",
+    "usr/lib/x86_64-linux-gnu/libfreetype.so.6": "lib/libfreetype.so.6",
+    "usr/lib/x86_64-linux-gnu/libfribidi.so.0": "lib/libfribidi.so.0",
+    "usr/lib/x86_64-linux-gnu/libgmp.so.10": "lib/libgmp.so.10",
+    "usr/lib/x86_64-linux-gnu/libgnutls.so.30": "lib/libgnutls.so.30",
+    "usr/lib/x86_64-linux-gnu/libgraphite2.so.3": "lib/libgraphite2.so.3",
+    "usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2": "lib/libgssapi_krb5.so.2",
+    "usr/lib/x86_64-linux-gnu/libharfbuzz.so.0": "lib/libharfbuzz.so.0",
+    "usr/lib/x86_64-linux-gnu/libhogweed.so.6": "lib/libhogweed.so.6",
+    "usr/lib/x86_64-linux-gnu/libidn2.so.0": "lib/libidn2.so.0",
+    "usr/lib/x86_64-linux-gnu/libk5crypto.so.3": "lib/libk5crypto.so.3",
+    "usr/lib/x86_64-linux-gnu/libkrb5.so.3": "lib/libkrb5.so.3",
+    "usr/lib/x86_64-linux-gnu/libkrb5support.so.0": "lib/libkrb5support.so.0",
+    "usr/lib/x86_64-linux-gnu/libnettle.so.8": "lib/libnettle.so.8",
+    "usr/lib/x86_64-linux-gnu/libp11-kit.so.0": "lib/libp11-kit.so.0",
+    "usr/lib/x86_64-linux-gnu/libpango-1.0.so.0": "lib/libpango-1.0.so.0",
+    "usr/lib/x86_64-linux-gnu/libpixman-1.so.0": "lib/libpixman-1.so.0",
+    "usr/lib/x86_64-linux-gnu/libpng16.so.16": "lib/libpng16.so.16",
+    "usr/lib/x86_64-linux-gnu/libsmime3.so": "lib/libsmime3.so",
+    "usr/lib/x86_64-linux-gnu/libtasn1.so.6": "lib/libtasn1.so.6",
+    "usr/lib/x86_64-linux-gnu/libthai.so.0": "lib/libthai.so.0",
+    "usr/lib/x86_64-linux-gnu/libunistring.so.2": "lib/libunistring.so.2",
+    "usr/lib/x86_64-linux-gnu/libuuid.so.1": "lib/libuuid.so.1",
+    "usr/lib/x86_64-linux-gnu/libxcb-render.so.0": "lib/libxcb-render.so.0",
+    "usr/lib/x86_64-linux-gnu/libxcb-shm.so.0": "lib/libxcb-shm.so.0"
+  },
+  "browserPackages": [
+    "libavahi-client3",
+    "libavahi-common3",
+    "libbrotli1",
+    "libbz2-1.0",
+    "libcairo2",
+    "libcom-err2",
+    "libcups2",
+    "libdatrie1",
+    "libfontconfig1",
+    "libfreetype6",
+    "libfribidi0",
+    "libgmp10",
+    "libgnutls30",
+    "libgraphite2-3",
+    "libgssapi-krb5-2",
+    "libharfbuzz0b",
+    "libhogweed6",
+    "libidn2-0",
+    "libk5crypto3",
+    "libkeyutils1",
+    "libkrb5-3",
+    "libkrb5support0",
+    "libnettle8",
+    "libp11-kit0",
+    "libpango-1.0-0",
+    "libpixman-1-0",
+    "libpng16-16",
+    "libtasn1-6",
+    "libthai0",
+    "libunistring2",
+    "libuuid1",
+    "libxcb-render0",
+    "libxcb-shm0"
+  ]
+}

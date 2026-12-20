@@ -17,10 +17,12 @@ if (job.mode === 'test') {
   if (!process.argv[3]) throw new Error('Browser capture requires a declared output directory');
   job.output = path.resolve(process.argv[3]);
 }
-// The pinned worker supplies Bash and glibc but no /bin/sh. Reject ordinary
-// host execution even when a caller overrides Bazel's spawn strategy.
+// The pinned actiond worker supplies Bash and glibc but no /bin/sh. Reject
+// ordinary host execution even when a caller overrides Bazel's spawn strategy.
+// Standard RBE containers ship /bin/sh, so execution = "rbe" skips this check.
 if (
   process.env.VRT_EXECUTION !== 'local' &&
+  process.env.VRT_EXECUTION !== 'rbe' &&
   process.env.VRT_HOST_EXECUTION !== '1' &&
   (fs.existsSync('/bin/sh') || !fs.existsSync('/bin/bash'))
 )

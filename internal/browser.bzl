@@ -198,10 +198,10 @@ def browser_test(
         exec_properties = {},
         runtime_only = True):
     """Internal common implementation; public wrappers select the test mode."""
-    if execution not in ["actiond", "local"]:
-        fail("execution must be actiond or local")
-    if execution == "local" and (not browser or host_vrt or process_owned):
-        fail("execution = local requires a declared browser and cannot use host_vrt or process_owned")
+    if execution not in ["actiond", "local", "rbe"]:
+        fail("execution must be actiond, local, or rbe")
+    if execution in ["local", "rbe"] and (not browser or host_vrt or process_owned):
+        fail("execution = %s requires a declared browser and cannot use host_vrt or process_owned" % execution)
     if snapshot_dir != None:
         if visual or browser:
             fail("snapshot_dir supports host E2E, component, and process-owned tests; visual targets use baseline_dir")
@@ -209,8 +209,8 @@ def browser_test(
             fail("snapshot_dir must be a relative directory without dot segments")
     elif snapshots:
         fail("snapshots requires snapshot_dir")
-    if exec_properties and browser and execution != "local":
-        fail("exec_properties is supported for execution = local")
+    if exec_properties and browser and execution not in ["local", "rbe"]:
+        fail("exec_properties is supported for execution = local or rbe")
     if target_arch not in ["x64", "arm64"]:
         fail("target_arch must be x64 or arm64")
     if target_platform == None:

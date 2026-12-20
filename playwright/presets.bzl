@@ -73,18 +73,26 @@ def _manifest(ctx, preset):
 
 def _presets_impl(ctx):
     declared = {}
-    presets = ["noble_20260901", "noble_20260901_chromium", "noble_20260901_arm64"]
+    presets = [
+        "jammy_20260901",
+        "jammy_20260901_chromium",
+        "noble_20260901",
+        "noble_20260901_chromium",
+        "noble_20260901_arm64",
+    ]
     aliases = {preset: {target: "@rules_web_e2e_%s_files//:%s" % (preset, target) for target in ["runtime", "fonts", "packages"]} for preset in presets}
+    parents = {}
     for preset in presets:
         parent = _read(ctx, preset).get("extends")
         if parent:
+            parents[preset] = parent
             aliases[parent][preset] = aliases.pop(preset)["runtime"]
     for preset in presets:
         manifest = _manifest(ctx, preset)
         labels = {}
 
-        # Presets for one architecture share package repositories, so a package is fetched and extracted once.
-        family = "noble_20260901_arm64" if preset.endswith("_arm64") else "noble_20260901"
+        # Presets in the same base family share package repositories, so a package is fetched and extracted once.
+        family = parents.get(preset, preset)
         for package in manifest["packages"]:
             name = family + "_" + package["name"].replace("+", "_")
             labels[package["name"]] = "@" + name + "//:BUILD.bazel"
