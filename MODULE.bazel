@@ -25,7 +25,7 @@ use_repo(typescript, "npm_typescript")
 
 # Only consumers of the Linux preset download these locked package archives.
 linux_presets = use_extension("//playwright:presets.bzl", "linux_presets")
-use_repo(linux_presets, "rules_web_e2e_noble_20260901", "rules_web_e2e_noble_20260901_arm64")
+use_repo(linux_presets, "rules_web_e2e_jammy_20260901", "rules_web_e2e_noble_20260901", "rules_web_e2e_noble_20260901_arm64")
 
 # Used only by this repository's end-to-end worker setup.
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
