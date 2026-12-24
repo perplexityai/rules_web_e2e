@@ -1,0 +1,39 @@
+package(default_visibility = ["//visibility:public"])
+
+constraint_setting(
+    name = "browser_executor",
+)
+
+constraint_value(
+    name = "actiond",
+    constraint_setting = ":browser_executor",
+)
+
+constraint_value(
+    name = "rbe",
+    constraint_setting = ":browser_executor",
+)
+
+platform(
+    name = "actiond_linux_amd64",
+    constraint_values = [":actiond"],
+    parents = ["//internal:linux_amd64"],
+)
+
+platform(
+    name = "actiond_linux_arm64",
+    constraint_values = [":actiond"],
+    parents = ["//internal:linux_arm64"],
+)
+
+platform(
+    name = "rbe_linux_amd64",
+    constraint_values = [":rbe"],
+    parents = ["//internal:linux_amd64"],
+)
+
+platform(
+    name = "rbe_linux_arm64",
+    constraint_values = [":rbe"],
+    parents = ["//internal:linux_arm64"],
+)

@@ -31,6 +31,23 @@ Local and RBE execution require `browser` and cannot combine with `host_vrt`.
 VRT always requires `browser`.
 See [worker setup](worker-preset.md), [local Linux](local-linux.md), and [host browsers](host-browsers.md).
 
+### Execution constraints and platforms
+
+`@rules_web_e2e//execution` defines execution-platform constraints and reusable Linux execution platforms for remote browser execution:
+
+| Target                                          | Kind                 | Purpose                                                              |
+| ----------------------------------------------- | -------------------- | -------------------------------------------------------------------- |
+| `@rules_web_e2e//execution:browser_executor`    | `constraint_setting` | Distinguishes remote browser execution platforms from the local host |
+| `@rules_web_e2e//execution:actiond`             | `constraint_value`   | Marks an execution platform backed by an `actiond` worker            |
+| `@rules_web_e2e//execution:rbe`                 | `constraint_value`   | Marks an execution platform backed by a standard RBE cluster         |
+| `@rules_web_e2e//execution:actiond_linux_amd64` | `platform`           | Linux x86_64 execution platform with `:actiond`                      |
+| `@rules_web_e2e//execution:actiond_linux_arm64` | `platform`           | Linux arm64 execution platform with `:actiond`                       |
+| `@rules_web_e2e//execution:rbe_linux_amd64`     | `platform`           | Linux x86_64 execution platform with `:rbe`                          |
+| `@rules_web_e2e//execution:rbe_linux_arm64`     | `platform`           | Linux arm64 execution platform with `:rbe`                           |
+
+Register a constrained execution platform after your default host platform (for example `--extra_execution_platforms=@platforms//host,@rules_web_e2e//execution:actiond_linux_amd64`) so non-browser prerequisite actions stay on the host execution platform and keep identical cache keys.
+Custom execution platforms that carry workspace-specific `exec_properties` or libc constraints can inherit from their base platform and add `@rules_web_e2e//execution:actiond` or `@rules_web_e2e//execution:rbe` to `constraint_values`.
+
 ### Common attributes
 
 | Attribute                                 | Default                          | Contract                                                                                                                       |
