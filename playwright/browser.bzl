@@ -4,7 +4,7 @@ load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("//internal:runtime_paths.bzl", "relative_path", "runtime_library_path")
 load(":assembly.bzl", "browser_directory")
-load(":defs.bzl", "BrowserRuntimeInfo", "PlaywrightInfo")
+load(":defs.bzl", "BrowserRuntimeInfo", "PlaywrightInfo", "SystemRuntimeInfo")
 load(":layout.bzl", "browser_input", "linux_layout")
 
 def _chromium(ctx):
@@ -12,9 +12,22 @@ def _chromium(ctx):
         fail("chromium_path must name chrome-headless-shell")
     return browser_input(ctx.files.chromium, ctx.attr.chromium_path)
 
-def _linux_impl(ctx):
+def _system_impl(ctx):
     if not ctx.file.system.is_directory:
         fail("system must provide a declared runtime directory")
+    return [
+        DefaultInfo(files = depset([ctx.file.system]), runfiles = ctx.runfiles(files = [ctx.file.system])),
+        SystemRuntimeInfo(root_file = ctx.file.system, layout = {"libraryDirs": ["lib"], "fontconfig": "etc/fonts"}),
+    ]
+
+linux_system_runtime = rule(
+    implementation = _system_impl,
+    doc = "A Linux system preset's libraries, shell and fonts, without a browser or Node.",
+    attrs = {"system": attr.label(mandatory = True, allow_single_file = True, doc = "Versioned libraries, shell and font preset, e.g. `presets:noble_20260901`.")},
+)
+
+def _linux_impl(ctx):
+    system = ctx.attr.system[SystemRuntimeInfo]
     chromium = _chromium(ctx)
     ffmpeg = browser_input(ctx.files.ffmpeg, ctx.attr.ffmpeg_path or "ffmpeg-linux").executable if ctx.files.ffmpeg else ""
     output = browser_directory(
@@ -25,22 +38,19 @@ def _linux_impl(ctx):
             "chromium": chromium.executable,
             "node": ctx.file.node.path,
             "ffmpeg": ffmpeg,
-            "system": ctx.file.system.path,
+            "system": system.root_file.path,
         },
-        inputs = ctx.files.chromium + ctx.files.ffmpeg + [ctx.file.node, ctx.file.system] + ctx.files.fonts,
-        layout = linux_layout(ctx.file.system, ctx.file.node, chromium, ffmpeg, ctx.files.fonts),
+        inputs = ctx.files.chromium + ctx.files.ffmpeg + [ctx.file.node, system.root_file] + ctx.files.fonts,
+        layout = linux_layout(system.root_file, ctx.file.node, chromium, ffmpeg, ctx.files.fonts),
     )
     return [
         DefaultInfo(files = depset([output]), runfiles = ctx.runfiles(files = [output])),
-        BrowserRuntimeInfo(root_file = output, full_chromium = ctx.attr.full_chromium, descriptor = {
-            "root": to_rlocation_path(ctx, output),
+        BrowserRuntimeInfo(root_file = output, full_chromium = ctx.attr.full_chromium, descriptor = {"root": to_rlocation_path(ctx, output)} | system.layout | {
             "executable": "chromium/chrome-headless-shell",
             "node": "bin/node",
             "ffmpeg": "bin/ffmpeg-linux" if ctx.files.ffmpeg else "",
             "loader": "lib/ld-linux-x86-64.so.2" if ctx.attr.arch == "x64" else "lib/ld-linux-aarch64.so.1",
             "bash": "bin/bash",
-            "libraryDirs": ["lib"],
-            "fontconfig": "etc/fonts",
             "arch": ctx.attr.arch,
         }),
     ]
@@ -53,7 +63,7 @@ _linux_chromium_runtime = rule(
         "node": attr.label(mandatory = True, allow_single_file = True, doc = "Matching Linux Node ELF, e.g. rules_nodejs :node_bin."),
         "ffmpeg": attr.label(allow_files = True, doc = "Pinned Playwright FFmpeg bundle for video recording."),
         "arch": attr.string(default = "x64", values = ["x64", "arm64"]),
-        "system": attr.label(mandatory = True, allow_single_file = True, doc = "Versioned libraries, shell and font preset; excludes browser and Node."),
+        "system": attr.label(mandatory = True, providers = [SystemRuntimeInfo]),
         "fonts": attr.label_list(allow_files = True, doc = "Additional declared font files/directories."),
         "full_chromium": attr.bool(doc = "Whether `system` also covers full Chromium's libraries (the default x64 preset covers only the headless shell); required to pair this runtime with `playwright_browsers_path(chromium=...)`."),
         "chromium_path": attr.string(default = "chrome-headless-shell", doc = "Executable path within a declared Chromium directory, or suffix within declared files. Its parent is the bundle root."),
@@ -74,11 +84,18 @@ def linux_chromium_runtime(name, arch = "x64", system = None, full_chromium = Fa
         if full_chromium and arch != "x64":
             fail("Only x64 has a full-Chromium preset")
         system = Label("//playwright/presets:noble_20260901" + ("_arm64" if arch == "arm64" else "_chromium" if full_chromium else ""))
+    linux_system_runtime(
+        name = name + "_system",
+        system = system,
+        target_compatible_with = kwargs.get("target_compatible_with"),
+        testonly = kwargs.get("testonly"),
+        tags = kwargs.get("tags"),
+    )
     _linux_chromium_runtime(
         name = name,
         arch = arch,
         full_chromium = full_chromium,
-        system = system,
+        system = ":" + name + "_system",
         **kwargs
     )
 
@@ -203,4 +220,24 @@ playwright_browsers_path = rule(
         "runtime": attr.label(providers = [BrowserRuntimeInfo], doc = "Linux runtime from `linux_chromium_runtime`."),
         "headless_shell_path": attr.string(default = "chrome-headless-shell-linux64/chrome-headless-shell", doc = "Executable path Playwright expects within the headless-shell directory."),
     },
+)
+
+def _system_launcher_impl(ctx):
+    system = ctx.attr.system[SystemRuntimeInfo]
+    descriptor = {"root": to_rlocation_path(ctx, system.root_file)} | system.layout
+    launcher = _launcher(ctx, descriptor, ctx.file.executable.basename, to_rlocation_path(ctx, ctx.file.executable))
+    runfiles = ctx.runfiles(files = [launcher, ctx.file.executable]).merge_all([
+        ctx.attr.executable[DefaultInfo].default_runfiles,
+        ctx.attr.system[DefaultInfo].default_runfiles,
+    ])
+    return [DefaultInfo(files = depset([launcher]), executable = launcher, runfiles = runfiles)]
+
+linux_system_launcher = rule(
+    implementation = _system_launcher_impl,
+    doc = "Run a Chromium-based Linux executable, such as Electron, on a `linux_system_runtime`'s libraries and fonts.",
+    attrs = {
+        "executable": attr.label(mandatory = True, allow_single_file = True),
+        "system": attr.label(mandatory = True, providers = [SystemRuntimeInfo]),
+    },
+    executable = True,
 )

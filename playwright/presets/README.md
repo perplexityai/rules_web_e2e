@@ -15,6 +15,8 @@ Manifest's `paths` selects ELF dependency closure for example's Chrome for Testi
 `noble_20260901_chromium` adds the libraries only Playwright's full Chromium `chrome-linux64` build loads (cairo, pango, CUPS and their dependencies); `linux_chromium_runtime(full_chromium = True)` selects it.
 Its manifest `extends` `noble_20260901` and lists only the added packages and paths; the extension merges them and fails if it re-pins a shared package or remaps a shared path.
 It stays a separate preset so headless-shell and font-only consumers do not fetch those packages; both x64 presets share package repositories, so common packages download once, and each consumer extracts only the runtime it uses.
+`noble_20260901_electron` extends `noble_20260901_chromium` with the GTK 3 closure Electron links (gtk, gdk, gdk-pixbuf, epoxy, Wayland and Xcursor/Xinerama libraries); presets extend in a chain, base first, and each level gets the same pin and path checks.
+`linux_system_launcher(executable, system)` runs such a binary on a `linux_system_runtime` of the preset, the same libraries and fontconfig `linux_chromium_runtime` builds on.
 `noble_20260901_arm64` selects only the headless shell, Node and shell closure, since no arm64 consumer runs full Chromium yet.
 NSS's dynamically loaded `libnssckbi`, `libsoftokn3`, `libfreebl3`, and `libfreeblpriv3` modules included explicitly.
 Unrelated package-management tools, OS setup files, and Mesa/LLVM GPU drivers omitted.

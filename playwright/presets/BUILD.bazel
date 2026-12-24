@@ -5,6 +5,7 @@ exports_files([
     "noble_20260901.json",
     "noble_20260901_arm64.json",
     "noble_20260901_chromium.json",
+    "noble_20260901_electron.json",
 ])
 
 # Ubuntu 22.04 Jammy (glibc <= 2.35) preset for standard Linux RBE workers and local execution.
@@ -43,6 +44,13 @@ alias(
 alias(
     name = "noble_20260901_chromium",
     actual = "@rules_web_e2e_noble_20260901//:noble_20260901_chromium",
+    visibility = ["//visibility:public"],
+)
+
+# The full-Chromium set plus the GTK 3 libraries Electron links.
+alias(
+    name = "noble_20260901_electron",
+    actual = "@rules_web_e2e_noble_20260901//:noble_20260901_electron",
     visibility = ["//visibility:public"],
 )
 

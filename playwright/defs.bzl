@@ -11,6 +11,11 @@ BrowserRuntimeInfo = provider(fields = {
     "full_chromium": "Whether the libraries also cover full Chromium, not only the headless shell.",
 })
 
+SystemRuntimeInfo = provider(fields = {
+    "root_file": "Declared system preset directory.",
+    "layout": "Library and fontconfig paths within it, which every runtime built on it keeps.",
+})
+
 def _browser_runtime_impl(ctx):
     if not ctx.file.root.is_directory:
         fail("browser_runtime root must be a declared directory containing the Linux runtime")
