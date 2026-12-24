@@ -69,6 +69,7 @@ Caching stays enabled.
 
 - Listens on `127.0.0.1:8980`; change it with `--port`.
   Occupied port fails.
+  The supervisor requires readable Linux procfs to verify the listener belongs to the worker or a live descendant, even if the port was free at startup.
   Unauthenticated endpoint for trusted single-user host.
 - Uses private temporary VM/CAS storage per invocation and persistent logs under `.web-e2e/logs/` or `--log-dir`.
   `--startup-timeout` defaults to 90 seconds.

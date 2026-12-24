@@ -2,7 +2,7 @@
 
 load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
 load("@bazel_skylib//lib:paths.bzl", "paths")
-load("//internal:runtime_paths.bzl", "relative_path", "runtime_library_path")
+load("//internal:runtime_paths.bzl", "LINUX_LOADERS", "relative_path", "runtime_library_path")
 load(":assembly.bzl", "browser_directory")
 load(":defs.bzl", "BrowserRuntimeInfo", "PlaywrightInfo", "SystemRuntimeInfo")
 load(":layout.bzl", "browser_input", "linux_layout")
@@ -30,11 +30,12 @@ def _linux_impl(ctx):
     system = ctx.attr.system[SystemRuntimeInfo]
     chromium = _chromium(ctx)
     ffmpeg = browser_input(ctx.files.ffmpeg, ctx.attr.ffmpeg_path or "ffmpeg-linux").executable if ctx.files.ffmpeg else ""
-    output = browser_directory(
+    browser = browser_directory(
         ctx,
         manifest = {
             "mode": "linux",
             "arch": ctx.attr.arch,
+            "loader": LINUX_LOADERS[ctx.attr.arch],
             "chromium": chromium.executable,
             "node": ctx.file.node.path,
             "ffmpeg": ffmpeg,
@@ -43,13 +44,15 @@ def _linux_impl(ctx):
         inputs = ctx.files.chromium + ctx.files.ffmpeg + [ctx.file.node, system.root_file] + ctx.files.fonts,
         layout = linux_layout(system.root_file, ctx.file.node, chromium, ffmpeg, ctx.files.fonts),
     )
+    output = browser.directory
     return [
         DefaultInfo(files = depset([output]), runfiles = ctx.runfiles(files = [output])),
+        OutputGroupInfo(_validation = depset(browser.validation)),
         BrowserRuntimeInfo(root_file = output, full_chromium = ctx.attr.full_chromium, descriptor = {"root": to_rlocation_path(ctx, output)} | system.layout | {
             "executable": "chromium/chrome-headless-shell",
             "node": "bin/node",
             "ffmpeg": "bin/ffmpeg-linux" if ctx.files.ffmpeg else "",
-            "loader": "lib/ld-linux-x86-64.so.2" if ctx.attr.arch == "x64" else "lib/ld-linux-aarch64.so.1",
+            "loader": LINUX_LOADERS[ctx.attr.arch],
             "bash": "bin/bash",
             "arch": ctx.attr.arch,
         }),
@@ -119,7 +122,7 @@ def _installation_impl(ctx):
         "chromiumExecutable": chromium.executable,
         "ffmpeg": ffmpeg,
         "platform": platform,
-    }, ctx.files.chromium + ctx.files.ffmpeg + [core])
+    }, ctx.files.chromium + ctx.files.ffmpeg + [core]).directory
     return [DefaultInfo(files = depset([output]), runfiles = ctx.runfiles(files = [output]))]
 
 playwright_browser_installation = rule(

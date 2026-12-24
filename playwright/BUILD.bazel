@@ -3,14 +3,12 @@ load("@tar.bzl//tar:tar.bzl", "tar")
 load("//tools:typescript.bzl", "tool_sources")
 load(":archive.bzl", "browser_runtime_archive")
 load(":layout_test.bzl", "layout_tests")
-load(":test_tools.bzl", "bsd_tar", "coreutils")
+load(":runtime_test.bzl", "browser_runtime_tests")
+load(":test_tools.bzl", "bsd_tar")
 
 layout_tests(name = "layout_tests")
 
-coreutils(
-    name = "coreutils",
-    testonly = True,
-)
+browser_runtime_tests(name = "browser_runtime_tests")
 
 bsd_tar(
     name = "bsd_tar",
@@ -51,6 +49,8 @@ tool_sources(deps = [
             ":typecheck",
         ],
         entry_point = name + ".js",
+        # Build actions pass execroot-relative paths; keep cwd at the execroot.
+        env = {"BAZEL_BINDIR": "."},
         patch_node_fs = False,
         visibility = ["//visibility:public"],
     )

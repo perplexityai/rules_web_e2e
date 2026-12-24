@@ -9,6 +9,11 @@ For supported Linux amd64 path, use [worker preset](worker-preset.md).
 It downloads compatible worker, generates execution settings, and supervises startup and cleanup for local command or CI bucket.
 Manual configuration below remains available for custom worker operators.
 
+On Linux, the supervisor checks the listening socket against the worker process tree in procfs.
+A custom launcher can delegate to a child but must remain alive and bind the supplied IPv4 loopback address through that process tree.
+An unrelated listener, an ambiguous listener, or unreadable ownership information prevents command startup.
+This check does not apply to a manually configured remote endpoint or to direct supervisor calls outside Linux.
+
 ## Worker and Bazel configuration
 
 Pin compatible actiond worker.

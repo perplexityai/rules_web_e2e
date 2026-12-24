@@ -7,8 +7,12 @@ def _magic_impl(ctx):
 
     # Compile in the output directory: libmagic writes the input basename + .mgc.
     definitions = ctx.actions.declare_file(ctx.outputs.out.basename[:-4], sibling = ctx.outputs.out)
+    concat_args = ctx.actions.args()
+    concat_args.add(coreutils)
+    concat_args.add(definitions)
+    concat_args.add_all(ctx.files.srcs)
     ctx.actions.run_shell(
-        arguments = [coreutils.path, definitions.path] + [file.path for file in ctx.files.srcs],
+        arguments = [concat_args],
         inputs = ctx.files.srcs,
         tools = [coreutils],
         outputs = [definitions],

@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { verifyListener } from './listener.js';
+
 export function preflight(worker: string, expected: string) {
   if (process.platform !== 'linux' || process.arch !== 'x64')
     throw new Error('This worker preset requires a Linux amd64 machine');
@@ -132,7 +134,10 @@ export async function supervise(
         throw new Error(`actiond exited during startup; see ${logs}/actiond.log`);
       if (performance.now() >= deadline)
         throw new Error(`actiond startup timed out; see ${logs}/actiond.log`);
-      if (await listening(port)) break;
+      if (await listening(port)) {
+        if (process.platform === 'linux') verifyListener(workerProcess.pid!, port, deadline);
+        break;
+      }
       await sleep(50);
     }
     if (interrupted) return interrupted;

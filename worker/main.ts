@@ -1,6 +1,5 @@
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-
-import { main as runMain } from '../tools/files.js';
 
 import { workerInputs } from './inputs.js';
 import { preflight, supervise } from './supervisor.js';
@@ -89,6 +88,13 @@ export async function cli(argv = process.argv.slice(2)) {
     cas,
   );
 }
-runMain(import.meta.url, async () => {
-  process.exitCode = await cli();
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  cli()
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error) => {
+      console.error(error);
+      process.exitCode = 1;
+    });
+}

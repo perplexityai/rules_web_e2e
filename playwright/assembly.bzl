@@ -1,6 +1,7 @@
 """Write known layouts during analysis; resolve package revisions in an action."""
 
 def browser_directory(ctx, manifest, inputs, name = None, layout = None):
+    """Returns `struct(directory, validation)`; return `validation` in the `_validation` output group."""
     name = name or ctx.label.name
     output = ctx.actions.declare_directory(name)
     request = ctx.actions.declare_file(name + ".layout.json")
@@ -15,7 +16,6 @@ def browser_directory(ctx, manifest, inputs, name = None, layout = None):
         validation = [stamp]
     ctx.actions.run(
         executable = ctx.executable._browser_files,
-        env = {"BAZEL_BINDIR": ctx.bin_dir.path},
         arguments = ["--validate-linux", request.path, stamp.path] if layout != None else [request.path, output.path, plan.path, executables.path],
         inputs = inputs + [request],
         outputs = validation if layout != None else [plan, executables],
@@ -24,9 +24,8 @@ def browser_directory(ctx, manifest, inputs, name = None, layout = None):
     ctx.actions.run(
         executable = ctx.executable._browser_files,
         arguments = ["--copy-layout", plan.path, executables.path, output.path],
-        env = {"BAZEL_BINDIR": ctx.bin_dir.path},
-        inputs = inputs + [plan, executables] + validation,
+        inputs = inputs + [plan, executables],
         outputs = [output],
         mnemonic = "BrowserDirectory",
     )
-    return output
+    return struct(directory = output, validation = validation)

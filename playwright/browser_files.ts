@@ -44,14 +44,7 @@ export function validateLinux(manifest: any) {
     fs.existsSync(path.join(manifest.system, 'bin/node'))
   )
     throw new Error('system preset must not contain Chromium or Node');
-  const arch = manifest.arch || 'x64';
-  const loader = (
-    { x64: 'lib/ld-linux-x86-64.so.2', arm64: 'lib/ld-linux-aarch64.so.1' } as Record<
-      string,
-      string
-    >
-  )[arch];
-  if (!loader) throw new Error(`Unsupported runtime architecture: ${arch}`);
+  const { arch, loader } = manifest;
   for (const required of [loader, 'bin/bash', 'etc/fonts/fonts.conf'])
     if (
       !fs.existsSync(path.join(manifest.system, required)) ||

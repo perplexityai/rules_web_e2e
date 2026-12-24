@@ -49,8 +49,10 @@ The TS archive unpacker is not used for default system presets.
 If tests record video, pass `ffmpeg = "//:pinned_ffmpeg"`.
 Cached Bazel action builds versioned helper directory from declared Playwright core metadata and browser runtime.
 Test consumes this immutable directory through `PLAYWRIGHT_BROWSERS_PATH`; it does not stage or download helper at startup.
-Cached build action checks declared Playwright package versions.
-Mismatch fails build before browser starts.
+A Bazel validation action (`_validation` output group) checks declared Playwright package versions.
+`linux_chromium_runtime` likewise validates its runtime layout and the ELF architecture of Chromium, Node, Bash, and loader.
+Mismatch fails `bazel build`/`bazel test` of any target that depends on the runtime; it does not block assembly of the runtime directory itself.
+`--norun_validations` skips these checks: a configured version that differs from the packages, or a non-ELF or wrong-architecture Node or Chromium, then goes unchecked, and the test fails with a generic error or not at all.
 Execution checks package identity without inferring another dependency graph.
 Add `fonts = [":brand_fonts"]` for declared font files/directories, or set `system` to custom declared directory containing `lib/`, `bin/bash`, `etc/fonts/`, and `fonts/` with same layout.
 System preset must not contain Node or Chromium.
@@ -171,7 +173,7 @@ Pass its declared directory to `browser_runtime(root=...)` when composing runtim
 ## ARM64 VRT runtimes
 
 `linux_chromium_runtime(arch = "arm64", ...)` selects ARM64 Noble system preset and AArch64 loader.
-Supply matching Linux ARM64 Chromium and Node archives; assembly checks ELF architecture of Chromium, Node, Bash, and loader.
+Supply matching Linux ARM64 Chromium and Node archives; the validation action checks ELF architecture of Chromium, Node, Bash, and loader.
 Existing calls default to `arch = "x64"`.
 Use `target_arch = "arm64"` on VRT target to select matching Linux inputs and worker constraints.
 See [local Apple Silicon guide](macos-arm64-vrt.md) and [ARM64 example](../examples/browser-runtime/BUILD.bazel).
