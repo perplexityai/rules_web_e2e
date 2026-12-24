@@ -21,6 +21,7 @@ node "$here/../run.ts" prepare "$work"
 (
   cd "$work/actiond"
   flags=(--bes_backend= --remote_executor= --remote_cache= --spawn_strategy=local --jobs=2)
+  flags+=("--downloader_config=$here/downloader.config")
   target=//cmd/darwin-actiond:darwin-actiond_macos_arm64
   if ! "$bazel_bin" --output_base="$work/worker-output" build "${flags[@]}" "$target" > "$work/worker-build.log" 2>&1; then
     echo "Worker build failed; see $work/worker-build.log" >&2
