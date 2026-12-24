@@ -163,6 +163,7 @@ test('Linux validation accepts both architectures and rejects mixed binaries and
     write(ffmpeg, binary);
     const manifest = {
       arch,
+      loader: 'lib/' + loader,
       system,
       node,
       chromium: path.join(browser, 'chrome-headless-shell'),

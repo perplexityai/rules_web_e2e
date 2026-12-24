@@ -57,7 +57,7 @@ Browser tests do not request semantic `transitive_typecheck` outputs; consumers 
 
 Declare ESM package markers, imports, generated CSS, executable permissions, and npm links.
 The runner does not discover packages, repair dependency links, copy harness code, or rewrite executable layouts.
-`playwright_runtime` must select physical packages matching consumer imports; build-time validation checks versions.
+`playwright_runtime` must select physical packages matching consumer imports; a Bazel validation action checks versions, skipped only under `--norun_validations`.
 
 Each target builds an immutable suite harness containing config, helpers, package metadata, and generated capture specs.
 Runfiles resolve consumer paths across repositories.

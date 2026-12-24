@@ -84,7 +84,7 @@ def _inputs_impl(ctx):
             "core": runtime.core_file.path,
             "runtime": browser.root_file.path,
             "ffmpeg": browser.descriptor["ffmpeg"],
-        }, [runtime.core_file, browser.root_file], name = ctx.label.name + ".browser-cache")
+        }, [runtime.core_file, browser.root_file], name = ctx.label.name + ".browser-cache").directory
     file_environment = {
         "VRT_CONFIG_OVERRIDE": _compiled(ctx, ctx.attr.config, "config"),
         "VRT_MATCHING": _compiled(ctx, ctx.attr.matching, "matching"),

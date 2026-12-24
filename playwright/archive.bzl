@@ -43,7 +43,6 @@ def _archive_impl(ctx):
     }))
     ctx.actions.run(
         executable = ctx.executable._unpack,
-        env = {"BAZEL_BINDIR": ctx.bin_dir.path},
         arguments = ["--manifest", manifest.path, extracted.path],
         inputs = archives + [manifest],
         tools = [ctx.attr._unpack[DefaultInfo].files_to_run],

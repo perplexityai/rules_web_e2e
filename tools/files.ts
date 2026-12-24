@@ -4,9 +4,6 @@ import { pathToFileURL } from 'node:url';
 
 export function main(url: string, run: () => unknown | Promise<unknown>) {
   if (process.argv[1] && url === pathToFileURL(process.argv[1]).href) {
-    // Bazel actions pass execpaths; js_binary launches inside its runfiles.
-    if (process.env.JS_BINARY__EXECROOT && !process.env.TEST_SRCDIR)
-      process.chdir(process.env.JS_BINARY__EXECROOT);
     Promise.resolve()
       .then(run)
       .catch((error) => {

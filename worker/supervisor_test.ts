@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import type { ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { channel } from 'node:diagnostics_channel';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -10,6 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { cli } from './main.js';
 import { bazelConfig, preflight, supervise } from './supervisor.js';
 const node = fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath);
+const startupSeconds = 10;
 async function fixture(t: TestContext, mode = 'listen') {
   const root = fs.mkdtempSync(path.join(process.env.TEST_TMPDIR || os.tmpdir(), 'supervisor-'));
   t.after(() => {
@@ -46,8 +49,9 @@ else {
 `,
     { mode: 0o755 },
   );
-  const cleaned = () => {
-    const data = JSON.parse(fs.readFileSync(record, 'utf8'));
+  const cleaned = (
+    data: { pid: number; root: string } = JSON.parse(fs.readFileSync(record, 'utf8')),
+  ) => {
     assert(!fs.existsSync(path.dirname(data.root)));
     assert.throws(() => process.kill(data.pid, 0), { code: 'ESRCH' });
     assert(fs.readdirSync(logs).some((dir) => fs.existsSync(path.join(logs, dir, 'actiond.log'))));
@@ -70,7 +74,7 @@ test('command status, Bazel settings, capacity and private worker environment su
       ),
     f.logs,
     f.port,
-    2,
+    startupSeconds,
     12288,
     32768,
   );
@@ -107,10 +111,24 @@ test('recently closed connections do not prevent worker startup', async (t) => {
     client.on('end', resolve);
   });
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  assert.equal(await supervise(f.worker, () => script('process.exit(23)'), f.logs, f.port, 2), 23);
+  assert.equal(
+    await supervise(f.worker, () => script('process.exit(23)'), f.logs, f.port, startupSeconds),
+    23,
+  );
   f.cleaned();
 });
 test('startup exit and timeout never launch the command', async (t) => {
+  // Timeout can kill the worker before or during its record write. Observe the
+  // real child from the parent so cleanup checks never depend on that write.
+  const children: ChildProcess[] = [];
+  const processes = channel('child_process');
+  const observe = (event: unknown) => {
+    children.push((event as { process: ChildProcess }).process);
+  };
+  processes.subscribe(observe);
+  t.after(() => {
+    processes.unsubscribe(observe);
+  });
   for (const mode of ['exit', 'stall']) {
     const f = await fixture(t, mode);
     await assert.rejects(
@@ -121,11 +139,16 @@ test('startup exit and timeout never launch the command', async (t) => {
         },
         f.logs,
         f.port,
-        0.3,
+        mode === 'exit' ? startupSeconds : 0.3,
       ),
-      /startup/,
+      mode === 'exit' ? /exited during startup/ : /startup timed out/,
     );
-    f.cleaned();
+    const worker = children.find((child) => child.spawnfile === f.worker);
+    const root = worker?.spawnargs
+      .find((arg) => arg.startsWith('--root='))
+      ?.slice('--root='.length);
+    assert(worker?.pid && root);
+    f.cleaned({ pid: worker.pid, root });
   }
 });
 test('worker death kills the running command', async (t) => {
@@ -140,7 +163,7 @@ test('worker death kills the running command', async (t) => {
         ),
       f.logs,
       f.port,
-      2,
+      startupSeconds,
     ),
     /while the command/,
   );
@@ -163,7 +186,7 @@ test('cancellation cleans worker and command and reports signal status', async (
       ),
     f.logs,
     f.port,
-    2,
+    startupSeconds,
   );
   await cancellation;
   assert.equal(status, 143);

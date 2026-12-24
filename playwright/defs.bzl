@@ -1,7 +1,7 @@
 """A reusable, version-matched Playwright runtime."""
 
 load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
-load("//internal:runtime_paths.bzl", "relative_path")
+load("//internal:runtime_paths.bzl", "LINUX_LOADERS", "relative_path")
 
 PlaywrightInfo = provider(fields = ["test", "core", "core_file", "version"])
 
@@ -24,7 +24,7 @@ def _browser_runtime_impl(ctx):
         "executable": relative_path(ctx.attr.executable, "executable"),
         "node": relative_path(ctx.attr.node, "node"),
         "ffmpeg": relative_path(ctx.attr.ffmpeg, "ffmpeg") if ctx.attr.ffmpeg else "",
-        "loader": relative_path(ctx.attr.loader, "loader"),
+        "loader": relative_path(ctx.attr.loader or LINUX_LOADERS[ctx.attr.arch], "loader"),
         "bash": relative_path(ctx.attr.bash, "bash"),
         "libraryDirs": [relative_path(p, "library_dirs") for p in ctx.attr.library_dirs],
         "fontconfig": relative_path(ctx.attr.fontconfig, "fontconfig"),
@@ -43,7 +43,7 @@ browser_runtime = rule(
         "executable": attr.string(mandatory = True),
         "node": attr.string(mandatory = True),
         "ffmpeg": attr.string(default = ""),
-        "loader": attr.string(default = "lib/ld-linux-x86-64.so.2"),
+        "loader": attr.string(doc = "Dynamic loader path within `root`; unset or empty selects the standard glibc loader for `arch`."),
         "bash": attr.string(default = "bin/bash"),
         "library_dirs": attr.string_list(mandatory = True),
         "fontconfig": attr.string(mandatory = True),
@@ -61,18 +61,18 @@ def _runtime_impl(ctx):
     validation = ctx.actions.declare_file(ctx.label.name + ".validated.json")
     ctx.actions.run(
         executable = ctx.executable._validate_packages,
-        env = {"BAZEL_BINDIR": ctx.bin_dir.path},
         arguments = [ctx.file.test.path, ctx.file.core.path, ctx.attr.version, validation.path],
         inputs = [ctx.file.test, ctx.file.core],
         outputs = [validation],
         mnemonic = "PlaywrightPackages",
     )
-    files = ctx.files.test + ctx.files.core + [validation]
+    files = ctx.files.test + ctx.files.core
     runfiles = ctx.runfiles(files = files)
     for target in [ctx.attr.test, ctx.attr.core]:
         runfiles = runfiles.merge(target[DefaultInfo].default_runfiles)
     return [
         DefaultInfo(files = depset(files), runfiles = runfiles),
+        OutputGroupInfo(_validation = depset([validation])),
         PlaywrightInfo(test = to_rlocation_path(ctx, ctx.file.test), core = to_rlocation_path(ctx, ctx.file.core), core_file = ctx.file.core, version = ctx.attr.version),
     ]
 

@@ -208,15 +208,15 @@ See [custom assembly](browser-runtime.md).
 
 Load `browser_runtime` from `@rules_web_e2e//playwright:defs.bzl`.
 
-| Attribute                     | Default                      | Contract                                                          |
-| ----------------------------- | ---------------------------- | ----------------------------------------------------------------- |
-| `name` / `root`               | Required                     | Target name / single declared Linux runtime directory             |
-| `executable` / `node`         | Required                     | Chromium / Node paths within root                                 |
-| `library_dirs` / `fontconfig` | Required                     | Library directory list / fontconfig directory within root         |
-| `arch`                        | `"x64"`                      | `"x64"` or `"arm64"`                                              |
-| `ffmpeg`                      | `""`                         | Optional helper path within root                                  |
-| `loader`                      | `"lib/ld-linux-x86-64.so.2"` | Loader path; local execution requires architecture-matched loader |
-| `bash`                        | `"bin/bash"`                 | Bash path; local execution uses declared shell                    |
+| Attribute                     | Default                    | Contract                                                                                      |
+| ----------------------------- | -------------------------- | --------------------------------------------------------------------------------------------- |
+| `name` / `root`               | Required                   | Target name / single declared Linux runtime directory                                         |
+| `executable` / `node`         | Required                   | Chromium / Node paths within root                                                             |
+| `library_dirs` / `fontconfig` | Required                   | Library directory list / fontconfig directory within root                                     |
+| `arch`                        | `"x64"`                    | `"x64"` or `"arm64"`                                                                          |
+| `ffmpeg`                      | `""`                       | Optional helper path within root                                                              |
+| `loader`                      | Standard loader for `arch` | Loader path (empty selects the default); local execution requires architecture-matched loader |
+| `bash`                        | `"bin/bash"`               | Bash path; local execution uses declared shell                                                |
 
 Descriptor paths must be relative without dot segments.
 Actiond supplies its own loader/libc/Bash; local execution uses the declared runtime layout.
@@ -261,6 +261,9 @@ Tests never download browsers.
 Operations: `doctor`, `build`, `test`, `run`, and `exec`; options control Bazel, port, resources, startup timeout, and logs.
 Run the generated script outside `bazel run` to avoid its lock.
 `@rules_web_e2e//worker:supervisor` exports `preflight(worker, expectedDigest)`, `bazelConfig(endpoint)`, and `supervise(worker, command, logDir, port?, startupTimeout?, memoryMib?, casImageSizeMib?)`.
+On Linux, `supervise` requires readable procfs and verifies that the worker or a live descendant owns the IPv4 loopback listener before invoking `command`.
+It rejects startup when ownership cannot be verified.
+Direct calls on other platforms retain the TCP connectivity check only.
 See [launcher commands](worker-preset.md).
 
 ## TypeScript exports

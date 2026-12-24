@@ -1,6 +1,7 @@
 """Declare local browser mounts and a shared namespace launcher."""
 
 load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
+load("//internal:runtime_paths.bzl", "LINUX_LOADERS")
 
 def _check_no_newline(value):
     if "\n" in value:
@@ -37,7 +38,7 @@ def _symlink_mounts(link):
     return ["alias", "SD" if ws else "D", source, link.path]
 
 def local_browser_launch(ctx, root, descriptor, runfiles, job):
-    loader = "lib/ld-linux-" + ("x86-64" if ctx.attr.target_arch == "x64" else "aarch64") + ".so." + ("2" if ctx.attr.target_arch == "x64" else "1")
+    loader = LINUX_LOADERS[ctx.attr.target_arch]
     if descriptor["bash"] != "bin/bash" or descriptor["loader"] != loader or "lib" not in descriptor["libraryDirs"]:
         fail("execution = local requires bin/bash, the standard lib/ Linux loader, and lib in library_dirs; use linux_chromium_runtime")
     bash = ctx.attr._bash_runfiles[DefaultInfo].default_runfiles

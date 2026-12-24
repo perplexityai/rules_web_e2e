@@ -11,6 +11,12 @@ _WORKER_LIBRARIES = ":".join([
     "/usr/lib",
 ])
 
+# The standard glibc dynamic loader of each supported runtime architecture.
+LINUX_LOADERS = {
+    "x64": "lib/ld-linux-x86-64.so.2",
+    "arm64": "lib/ld-linux-aarch64.so.1",
+}
+
 def runtime_library_path(root, descriptor):
     """LD_LIBRARY_PATH for running a runtime's binaries on the worker's glibc."""
     return ":".join([_WORKER_LIBRARIES] + [root + "/" + p for p in descriptor["libraryDirs"]])

@@ -57,7 +57,7 @@ cd examples/browser-runtime
 bazelisk build //:browser_arm64
 ```
 
-For custom `browser_runtime`, set `arch = "arm64"` and appropriate loader (e.g. `loader = "lib/ld-linux-aarch64.so.1"`).
+For custom `browser_runtime`, set `arch = "arm64"`; `loader` then defaults to `lib/ld-linux-aarch64.so.1`.
 On each VRT target set:
 
 ```starlark
