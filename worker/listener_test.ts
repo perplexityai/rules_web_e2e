@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import type { ChildProcess } from 'node:child_process';
 import { channel } from 'node:diagnostics_channel';
-import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 
+import { reserveWorkerPort } from './port_for_test.js';
 import { supervise } from './supervisor.js';
 
 const node = fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath);
@@ -16,10 +16,7 @@ async function fixture(t: TestContext, program: string) {
   const root = fs.mkdtempSync(path.join(process.env.TEST_TMPDIR || os.tmpdir(), 'listener-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const server = net.createServer((socket) => socket.end());
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const port = (server.address() as net.AddressInfo).port;
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  const port = await reserveWorkerPort(t);
   const worker = path.join(root, 'worker');
   fs.writeFileSync(worker, '#!' + node + '\n' + program, { mode: 0o755 });
   return { worker, root, port, server };

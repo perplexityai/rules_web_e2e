@@ -10,6 +10,7 @@ import { test, type TestContext } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { cli } from './main.js';
+import { reserveWorkerPort } from './port_for_test.js';
 import { bazelConfig, preflight, supervise } from './supervisor.js';
 const node = fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath);
 const startupSeconds = 10;
@@ -21,12 +22,7 @@ async function fixture(t: TestContext, mode = 'listen') {
         console.error(fs.readFileSync(path.join(root, 'logs', dir, 'actiond.log'), 'utf8'));
     fs.rmSync(root, { recursive: true, force: true });
   });
-  const server = net.createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const port = (server.address() as net.AddressInfo).port;
-  await new Promise<void>((resolve, reject) =>
-    server.close((error) => (error ? reject(error) : resolve())),
-  );
+  const port = await reserveWorkerPort(t);
   const worker = path.join(root, 'worker'),
     record = path.join(root, 'worker.json'),
     logs = path.join(root, 'logs');
