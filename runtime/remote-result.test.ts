@@ -23,7 +23,6 @@ test('failed remote capture preserves local baselines and returns failure artifa
   fs.writeFileSync(
     path.join(remote, 'artifacts/baseline-before.json'),
     JSON.stringify({
-      workspace: '_main',
       hashes: {
         'old.png': createHash('sha256').update('keep').digest('hex'),
       },
@@ -78,7 +77,7 @@ test('edits made during capture are not overwritten by the result consumer', (t)
   const before = createHash('sha256').update('before capture').digest('hex');
   fs.writeFileSync(
     path.join(remote, 'artifacts/baseline-before.json'),
-    JSON.stringify({ workspace: '_main', hashes: { 'old.png': before } }),
+    JSON.stringify({ hashes: { 'old.png': before } }),
   );
   fs.writeFileSync(path.join(remote, 'artifacts/reference/new.png'), 'new capture');
   fs.writeFileSync(
@@ -112,7 +111,7 @@ test('a concurrent update cannot write into a locked baseline directory', (t) =>
   fs.mkdirSync(destination, { recursive: true });
   fs.writeFileSync(
     path.join(remote, 'artifacts/baseline-before.json'),
-    JSON.stringify({ workspace: '_main', hashes: {} }),
+    JSON.stringify({ hashes: {} }),
   );
   fs.writeFileSync(path.join(remote, 'artifacts/reference/new.png'), 'new capture');
   fs.writeFileSync(

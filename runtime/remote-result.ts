@@ -36,9 +36,7 @@ export function consumeRemoteResult(
     );
     const before = JSON.parse(
       fs.readFileSync(path.join(directory, 'artifacts/baseline-before.json'), 'utf8'),
-    ) as { workspace: string; hashes: Record<string, string> };
-    if (before.workspace !== '_main')
-      throw new Error('Snapshot updates require a target in the invoking workspace');
+    ) as { hashes: Record<string, string> };
     validateBaselines(path.join(directory, 'artifacts/reference'), true);
     validateBaselines(destination);
     withBaselineUpdate(destination, before.hashes, options.update.write);

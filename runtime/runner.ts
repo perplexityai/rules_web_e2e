@@ -66,7 +66,7 @@ async function run(temp: string) {
       throw new Error('Snapshot capture requires export mode and snapshot_dir');
     fs.writeFileSync(
       path.join(snapshotCapture, 'baseline-before.json'),
-      JSON.stringify({ workspace, hashes: baselineHashes(snapshotInputs, true, true) }),
+      JSON.stringify({ hashes: baselineHashes(snapshotInputs, true, true) }),
     );
   }
   const descriptorPath = input(required('VRT_DESCRIPTOR'));
@@ -164,7 +164,6 @@ async function run(temp: string) {
     fs.writeFileSync(
       path.join(outputs, 'baseline-before.json'),
       JSON.stringify({
-        workspace,
         hashes: baselineInputs ? baselineHashes(baselineInputs, true) : {},
       }),
     );

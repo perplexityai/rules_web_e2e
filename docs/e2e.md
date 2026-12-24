@@ -76,6 +76,7 @@ bazel test //path:e2e_test
 ```
 
 `snapshot_dir` package-relative; define update targets in consuming workspace.
+Targets in dependency repositories get no `.update` target, since their sources are read-only.
 Normal tests read declared `snapshots`; `<name>_snapshot_capture` builds declared tree containing existing baselines plus successful captures.
 `.update` applies that tree with `write_source_files`.
 Building alone never changes sources.
