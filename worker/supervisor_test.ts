@@ -7,7 +7,6 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 import { cli } from './main.js';
 import { reserveWorkerPort } from './port_for_test.js';
@@ -167,26 +166,33 @@ test('worker death kills the running command', async (t) => {
   f.cleaned();
 });
 test('cancellation cleans worker and command and reports signal status', async (t) => {
-  const f = await fixture(t),
-    marker = path.join(f.root, 'command.pid');
-  const cancellation = (async () => {
-    for (let i = 0; !fs.existsSync(marker) && i < 250; i++) await sleep(20);
-    assert(fs.existsSync(marker));
-    process.kill(process.pid, 'SIGTERM');
-  })();
+  const f = await fixture(t);
+  // Synchronize with command creation, not a separate deadline racing worker startup.
+  let commandPid: number | undefined;
+  const processes = channel('child_process');
+  const observe = (event: unknown) => {
+    const child = (event as { process: ChildProcess }).process;
+    child.once('spawn', () => {
+      if (child.spawnfile !== node) return;
+      commandPid = child.pid;
+      process.kill(process.pid, 'SIGTERM');
+    });
+  };
+  processes.subscribe(observe);
+  t.after(() => {
+    processes.unsubscribe(observe);
+  });
   const status = await supervise(
     f.worker,
-    () =>
-      script(
-        `require('node:fs').writeFileSync(${JSON.stringify(marker)},String(process.pid)); setInterval(()=>{},1000)`,
-      ),
+    () => script('setInterval(()=>{},1000)'),
     f.logs,
     f.port,
     startupSeconds,
   );
-  await cancellation;
   assert.equal(status, 143);
-  assert.throws(() => process.kill(Number(fs.readFileSync(marker, 'utf8')), 0), { code: 'ESRCH' });
+  const pid = commandPid;
+  assert(pid);
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
   f.cleaned();
 });
 test('CLI resolves runfiles before entering the consumer workspace', async (t) => {

@@ -115,7 +115,7 @@ async function run(temp: string) {
     ? parseHostExecution(process.env.VRT_HOST_EXECUTION)
     : true;
   const declaredBrowser = descriptor.browser
-    ? browserRuntime(inputs, descriptor.browser, hostExecution)
+    ? browserRuntime(inputs, descriptor.browser)
     : undefined;
   const hostEnv =
     declaredBrowser || processOwned

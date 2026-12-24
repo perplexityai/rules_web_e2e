@@ -110,6 +110,11 @@ Font configuration must use paths relative to its configuration file, rather tha
 
 Execution uses pinned worker's glibc 2.39 and standard ELF interpreter paths.
 Runner executes declared Node/Chromium and caller programs unchanged; it does not repair executable layouts.
+Runner resolves descriptor paths lexically from staged runtime root; it does not follow symlinks.
+Missing `executable`, `node`, `library_dirs` or `fontconfig` entries fail the test rather than falling back to host libraries or fonts.
+Under non-hermetic `linux-sandbox` and `processwrapper-sandbox` strategies, Bazel stages runtime files as symlinks into execroot.
+Kernel resolves executable symlink, so `/proc/self/exe` and Node's `process.execPath` name execroot copy of same declared artifact: different path, same content.
+Full filesystem containment needs `--experimental_use_hermetic_linux_sandbox` or remote execution.
 Legacy `loader` and `bash` descriptor fields remain accepted for actiond compatibility.
 `execution = "local"` uses the declared shell/loader layout.
 See [actiond](actiond.md) and [local Linux](local-linux.md).
