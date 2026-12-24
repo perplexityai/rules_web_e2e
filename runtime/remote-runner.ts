@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { runRemoteJob, type RemoteJob } from './remote-job.js';
+import { runRemoteJob, validateRemoteJobExecution, type RemoteJob } from './remote-job.js';
 
 const job = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) as RemoteJob;
+const { execution, hostExecution } = validateRemoteJobExecution(job);
 const runfiles = job.mode === 'test' ? process.env.TEST_SRCDIR : process.env.RUNFILES_DIR;
 if (!runfiles) throw new Error('Browser execution requires Bazel runfiles');
 job.runner = path.join(runfiles, job.runner);
@@ -21,9 +22,8 @@ if (job.mode === 'test') {
 // ordinary host execution even when a caller overrides Bazel's spawn strategy.
 // Standard RBE containers ship /bin/sh, so execution = "rbe" skips this check.
 if (
-  process.env.VRT_EXECUTION !== 'local' &&
-  process.env.VRT_EXECUTION !== 'rbe' &&
-  process.env.VRT_HOST_EXECUTION !== '1' &&
+  execution === 'actiond' &&
+  !hostExecution &&
   (fs.existsSync('/bin/sh') || !fs.existsSync('/bin/bash'))
 )
   throw new Error("VRT requires actiond's pinned glibc/Bash runtime; select remote execution");
@@ -32,6 +32,8 @@ if (job.mode === 'test') {
   Object.assign(process.env, job.env, {
     RUNFILES_DIR: runfiles,
     JS_BINARY__NODE_BINARY: process.execPath,
+    VRT_EXECUTION: execution,
+    VRT_HOST_EXECUTION: hostExecution ? '1' : '0',
   });
   process.argv = [process.execPath, job.runner, ...job.args];
   await import(pathToFileURL(job.runner).href);

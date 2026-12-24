@@ -13,6 +13,7 @@ import { hostBrowserEnvironment } from './host-browser.js';
 import { browserTempRoot, removeScratch, testEnvironment } from './isolation.js';
 import { remoteAppUrl } from './network.js';
 import { forwardOutput } from './output.js';
+import { parseExecutionMode, parseHostExecution } from './remote-job.js';
 import { validateChromiumVersion } from './versions.js';
 
 function required(name: string) {
@@ -109,8 +110,12 @@ async function run(temp: string) {
       ),
     );
   if (visual && !descriptor.browser) throw new Error('VRT requires a declared browser runtime');
+  const execution = descriptor.browser ? parseExecutionMode(process.env.VRT_EXECUTION) : undefined;
+  const hostExecution = descriptor.browser
+    ? parseHostExecution(process.env.VRT_HOST_EXECUTION)
+    : true;
   const declaredBrowser = descriptor.browser
-    ? browserRuntime(inputs, descriptor.browser, process.env.VRT_HOST_EXECUTION === '1')
+    ? browserRuntime(inputs, descriptor.browser, hostExecution)
     : undefined;
   const hostEnv =
     declaredBrowser || processOwned
@@ -198,11 +203,8 @@ async function run(temp: string) {
     VRT_PLAYWRIGHT_CORE: core,
     VRT_PLAYWRIGHT_PACKAGE: path.join(testPackage, 'package.json'),
     VRT_ISOLATED: declaredBrowser ? '1' : '0',
-    VRT_HOST_EXECUTION: !declaredBrowser || process.env.VRT_HOST_EXECUTION === '1' ? '1' : '0',
-    VRT_EXECUTION:
-      process.env.VRT_EXECUTION === 'local' || process.env.VRT_EXECUTION === 'rbe'
-        ? process.env.VRT_EXECUTION
-        : 'actiond',
+    VRT_HOST_EXECUTION: hostExecution ? '1' : '0',
+    VRT_EXECUTION: execution ?? '',
     VRT_MODE: required('VRT_MODE'),
     VRT_TEST_ROOT: gallery ? generated : discoveryRoot,
     VRT_TEST_FILES: JSON.stringify(testFiles),

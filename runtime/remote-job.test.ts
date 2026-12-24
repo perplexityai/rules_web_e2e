@@ -4,7 +4,47 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { runRemoteJob } from './remote-job.js';
+import {
+  parseExecutionMode,
+  parseHostExecution,
+  runRemoteJob,
+  validateRemoteJobExecution,
+} from './remote-job.js';
+
+test('validates execution mode and hostExecution without defaulting unknown values', () => {
+  assert.equal(parseExecutionMode('actiond'), 'actiond');
+  assert.equal(parseExecutionMode('rbe'), 'rbe');
+  assert.equal(parseExecutionMode('local'), 'local');
+  assert.throws(() => parseExecutionMode(undefined), /Unsupported browser execution mode/);
+  assert.throws(() => parseExecutionMode(''), /Unsupported browser execution mode/);
+  assert.throws(() => parseExecutionMode('host'), /Unsupported browser execution mode/);
+
+  assert.equal(parseHostExecution('1'), true);
+  assert.equal(parseHostExecution('0'), false);
+  assert.throws(() => parseHostExecution(undefined), /Invalid VRT_HOST_EXECUTION value/);
+  assert.throws(() => parseHostExecution('true'), /Invalid VRT_HOST_EXECUTION value/);
+
+  assert.deepEqual(validateRemoteJobExecution({ execution: 'local', hostExecution: false }), {
+    execution: 'local',
+    hostExecution: false,
+  });
+  assert.throws(
+    () =>
+      validateRemoteJobExecution({
+        execution: 'bogus' as 'actiond',
+        hostExecution: false,
+      }),
+    /Unsupported browser execution mode/,
+  );
+  assert.throws(
+    () =>
+      validateRemoteJobExecution({
+        execution: 'local',
+        hostExecution: '1' as unknown as boolean,
+      }),
+    /Invalid browser job hostExecution/,
+  );
+});
 
 test('bounds a remote child that never exits', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'remote-vrt-timeout-'));
@@ -21,6 +61,8 @@ test('bounds a remote child that never exits', () => {
         args: [],
         output,
         mode: 'capture',
+        execution: 'local',
+        hostExecution: false,
       },
       fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath),
     );
@@ -52,12 +94,22 @@ test('capture reads the supplied Bazel runfiles tree and preserves its identity'
       root: process.env.RUNFILES_DIR,
       input: fs.readFileSync(path.join(process.env.RUNFILES_DIR, 'consumer/fixture.txt'), 'utf8'),
       update: process.argv.includes('--update'),
+      execution: process.env.VRT_EXECUTION,
+      hostExecution: process.env.VRT_HOST_EXECUTION,
     }));
   `,
   );
   const output = path.join(root, 'result');
   runRemoteJob(
-    { runner, env: { VRT_TIMEOUT_MS: '10000' }, args: [], output, mode: 'capture' },
+    {
+      runner,
+      env: { VRT_TIMEOUT_MS: '10000' },
+      args: [],
+      output,
+      mode: 'capture',
+      execution: 'rbe',
+      hostExecution: false,
+    },
     fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath),
     { RUNFILES_DIR: runfiles, NODE_OPTIONS: '' },
   );
@@ -67,6 +119,8 @@ test('capture reads the supplied Bazel runfiles tree and preserves its identity'
       root: runfiles,
       input: 'declared input',
       update: true,
+      execution: 'rbe',
+      hostExecution: '0',
     },
   );
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(output, 'result.json'), 'utf8')), {

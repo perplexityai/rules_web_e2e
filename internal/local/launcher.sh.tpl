@@ -109,7 +109,7 @@ args=(--unshare-all --uid 1000 --gid 1000 --hostname bazel-browser
   --setenv LD_LIBRARY_PATH /lib --setenv RUNFILES_DIR /runfiles
   --setenv TEST_SRCDIR /runfiles --setenv TEST_WORKSPACE "${TEST_WORKSPACE:-_main}"
   --setenv TEST_TMPDIR /tmp --setenv TEST_UNDECLARED_OUTPUTS_DIR /outputs
-  --setenv JS_BINARY__EXECROOT /execroot --setenv VRT_EXECUTION local
+  --setenv JS_BINARY__EXECROOT /execroot
   --chdir /execroot)
 if [[ '%{mode}' == capture ]]; then set -- /outputs "$@"; fi
 exec "$bwrap" "${args[@]}" "${report_args[@]}" "/runfiles/%{root}/%{node}" "/runfiles/%{bootstrap}" "/runfiles/%{job}" "$@"
