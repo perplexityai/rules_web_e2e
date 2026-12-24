@@ -80,14 +80,33 @@ def _typed_fixture_impl(ctx):
 
 typed_fixture = rule(implementation = _typed_fixture_impl)
 
+_Validations = provider(fields = ["files"])
+
+def _validations_impl(target, ctx):
+    direct = [getattr(target[OutputGroupInfo], "_validation")] if OutputGroupInfo in target and "_validation" in target[OutputGroupInfo] else []
+    deps = []
+    for name in dir(ctx.rule.attr):
+        value = getattr(ctx.rule.attr, name)
+        for dep in value if type(value) == "list" else value.keys() if type(value) == "dict" else [value]:
+            if type(dep) == "Target" and _Validations in dep:
+                deps.append(dep[_Validations].files)
+    return [_Validations(files = depset(transitive = direct + deps))]
+
+# Bazel runs every `_validation` output group in a test's transitive closure.
+_validations = aspect(implementation = _validations_impl, attr_aspects = ["*"])
+
 def _runtime_inputs_test_impl(ctx):
     env = analysistest.begin(ctx)
-    files = analysistest.target_under_test(env)[DefaultInfo].default_runfiles.files.to_list()
+    target = analysistest.target_under_test(env)
+    files = target[DefaultInfo].default_runfiles.files.to_list()
     names = [file.basename for file in files]
     asserts.true(env, "typed.browser.spec.js" in names)
     asserts.true(env, "fixture-asset.txt" in names)
     asserts.false(env, "semantic-check.txt" in names)
-    asserts.true(env, any([name.endswith(".validated.json") for name in names]), "Tests must depend on package validation")
+
+    # Package validation moves from runfiles to a validation action; accept either until that lands.
+    validations = [file.basename for file in target[_Validations].files.to_list()] + names
+    asserts.true(env, any([name.endswith(".validated.json") for name in validations]), "Tests must depend on package validation")
     harness = [file for file in files if file.basename.endswith(".suite")]
     asserts.equals(env, 1, len(harness))
     asserts.true(env, harness[0].is_directory)
@@ -96,7 +115,7 @@ def _runtime_inputs_test_impl(ctx):
     asserts.true(env, harness[0] in actions[0].outputs.to_list())
     return analysistest.end(env)
 
-runtime_inputs_test = analysistest.make(_runtime_inputs_test_impl)
+runtime_inputs_test = analysistest.make(_runtime_inputs_test_impl, extra_target_under_test_aspects = [_validations])
 
 def _harness_selection_test_impl(ctx):
     env = analysistest.begin(ctx)
