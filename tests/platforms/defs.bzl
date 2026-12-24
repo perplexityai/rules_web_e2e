@@ -10,6 +10,26 @@ def _directory_impl(ctx):
 
 directory = rule(implementation = _directory_impl)
 
+def _runtime_root_impl(ctx):
+    # The smallest tree a browser_runtime descriptor can point at: both
+    # architectures' loaders so the x64 and arm64 runtimes can share one root.
+    output = ctx.actions.declare_directory(ctx.label.name)
+    ctx.actions.run_shell(
+        outputs = [output],
+        command = "\n".join([
+            "set -eu",
+            'cd "$1"',
+            "mkdir -p bin fonts lib",
+            "for f in chrome node lib/ld-linux-x86-64.so.2 lib/ld-linux-aarch64.so.1; do printf '#!/bin/sh\\n' > \"$f\"; chmod 755 \"$f\"; done",
+            ": > bin/bash",
+            ": > fonts/fonts.conf",
+        ]),
+        arguments = [output.path],
+    )
+    return [DefaultInfo(files = depset([output]))]
+
+runtime_root = rule(implementation = _runtime_root_impl)
+
 _PLATFORMS = {"//command_line_option:extra_execution_platforms": [
     str(Label("@platforms//host:host")),
     str(Label("//internal:linux_amd64")),
