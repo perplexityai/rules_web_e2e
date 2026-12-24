@@ -15,6 +15,7 @@ test('serves a built shell and assets without exposing adjacent files or symlink
   await fs.mkdir(root);
   await fs.writeFile(path.join(root, 'gallery.html'), '<main>Built shell</main>');
   await fs.writeFile(path.join(root, 'space %20.avif'), 'image');
+  await fs.writeFile(path.join(root, 'icons.svg'), '<svg/>');
   await fs.writeFile(path.join(root, 'app.js'), 'export const ready = true');
   await fs.writeFile(path.join(temp, 'secret'), 'outside');
   await fs.symlink(path.join(temp, 'secret'), path.join(root, 'link'));
@@ -26,6 +27,10 @@ test('serves a built shell and assets without exposing adjacent files or symlink
   assert.equal(await script.text(), 'export const ready = true');
   assert.equal(script.headers.get('cache-control'), 'no-store');
   assert.equal(script.headers.get('x-content-type-options'), 'nosniff');
+  const svg = await fetch(new URL('icons.svg', server.url));
+  assert.equal(svg.status, 200);
+  assert.equal(svg.headers.get('content-type'), 'image/svg+xml');
+  assert.equal(svg.headers.get('cache-control'), 'no-store');
   const image = await fetch(new URL('space%20%2520.avif?version=1', server.url));
   assert.equal(image.headers.get('content-type'), 'image/avif');
   assert.equal(await image.text(), 'image');

@@ -341,12 +341,16 @@ Duplicate IDs/names fail.
 
 Import from `@rules-web-e2e/vrt/server`:
 
-| Export                                                   | Contract                                                                                                                                                                                        |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ServerContext`                                          | `root` (target package), `inputs` (runfiles tree), private `cache`, `host` (`127.0.0.1`)                                                                                                        |
-| `RunningServer`                                          | Ready HTTP `url` with explicit port; `close(): void \| Promise<void>`                                                                                                                           |
-| `ServerAdapter`                                          | `(context) => RunningServer \| Promise<RunningServer>`; compiled default export                                                                                                                 |
-| `serveDirectory(directory, entryPoint?, host?, {spa?}?)` | `Promise<RunningServer>`; defaults `index.html`, `host = false`; host mode permits declared sandbox links; `spa` serves the entry point for extensionless `text/html` requests matching no file |
+| Export                                                              | Contract                                                                                                                                                                                        |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ServerContext`                                                     | `root` (target package), `inputs` (runfiles tree), private `cache`, `host` (`127.0.0.1`)                                                                                                        |
+| `RunningServer`                                                     | Ready HTTP `url` with explicit port; `close(): void \| Promise<void>`                                                                                                                           |
+| `ServerAdapter`                                                     | `(context) => RunningServer \| Promise<RunningServer>`; compiled default export                                                                                                                 |
+| `serveDirectory(directory, entryPoint?, host?, {spa?, cacheSvg?}?)` | `Promise<RunningServer>`; defaults `index.html`, `host = false`; host mode permits declared sandbox links; `spa` serves the entry point for extensionless `text/html` requests matching no file |
+
+Files default to `no-store`.
+Enable `cacheSvg` only for immutable builds: it lets the browser privately cache SVGs for one hour.
+The runner enables it only for isolated visual galleries.
 
 Adapters own readiness and cleanup, including partial startup failures.
 Runner cleans private scratch state, retaining reports and failure artifacts.

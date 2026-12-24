@@ -9,12 +9,11 @@ const context: ServerContext = {
   cache: process.env.VRT_CACHE!,
   host: '127.0.0.1',
 };
+const host = process.env.VRT_HOST_EXECUTION === '1';
 const server = process.env.VRT_SHELL
-  ? await serveDirectory(
-      process.env.VRT_SHELL,
-      process.env.VRT_SHELL_ENTRY,
-      process.env.VRT_HOST_EXECUTION === '1',
-    )
+  ? await serveDirectory(process.env.VRT_SHELL, process.env.VRT_SHELL_ENTRY, host, {
+      cacheSvg: !host && process.env.VRT_MODE === 'visual',
+    })
   : await (async () => {
       const { default: start } = (await import(
         pathToFileURL(process.env.VRT_CUSTOM_SERVER!).href

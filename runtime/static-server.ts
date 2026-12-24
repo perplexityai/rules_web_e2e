@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 
 import type { RunningServer } from './server-types.js';
 
+const SVG_MIME_TYPE = 'image/svg+xml';
 const MIME_TYPES = new Map<string, string>([
   ['aac', 'audio/aac'],
   ['avif', 'image/avif'],
@@ -34,7 +35,7 @@ const MIME_TYPES = new Map<string, string>([
   ['otf', 'font/otf'],
   ['pdf', 'application/pdf'],
   ['png', 'image/png'],
-  ['svg', 'image/svg+xml'],
+  ['svg', SVG_MIME_TYPE],
   ['ttf', 'font/ttf'],
   ['txt', 'text/plain'],
   ['vtt', 'text/vtt'],
@@ -57,6 +58,7 @@ function lookupMimeType(filePath: string): string | undefined {
 export interface ServeDirectoryOptions {
   /** Serve the entry point for extensionless HTML navigations that match no file. */
   spa?: boolean;
+  cacheSvg?: boolean;
 }
 
 /** Serve only a built asset directory; never resolve source imports or compile code. */
@@ -64,7 +66,7 @@ export async function serveDirectory(
   directory: string,
   entryPoint = 'index.html',
   host = false,
-  { spa = false }: ServeDirectoryOptions = {},
+  { spa = false, cacheSvg = false }: ServeDirectoryOptions = {},
 ): Promise<RunningServer> {
   const root = await fs.realpath(directory);
   const resolve = async (relative: string) => {
@@ -106,7 +108,8 @@ export async function serveDirectory(
         const type = lookupMimeType(file) || 'application/octet-stream';
         response.writeHead(200, {
           'content-type': type.startsWith('text/') ? `${type}; charset=utf-8` : type,
-          'cache-control': 'no-store',
+          'cache-control':
+            cacheSvg && type === SVG_MIME_TYPE ? 'private, max-age=3600' : 'no-store',
           'x-content-type-options': 'nosniff',
         });
         if (request.method === 'HEAD') response.end();
