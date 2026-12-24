@@ -82,12 +82,19 @@ typed_fixture = rule(implementation = _typed_fixture_impl)
 
 def _runtime_inputs_test_impl(ctx):
     env = analysistest.begin(ctx)
-    files = analysistest.target_under_test(env)[DefaultInfo].default_runfiles.files.to_list()
+    target = analysistest.target_under_test(env)
+    files = target[DefaultInfo].default_runfiles.files.to_list()
     names = [file.basename for file in files]
     asserts.true(env, "typed.browser.spec.js" in names)
     asserts.true(env, "fixture-asset.txt" in names)
     asserts.false(env, "semantic-check.txt" in names)
-    asserts.true(env, any([name.endswith(".validated.json") for name in names]), "Tests must depend on package validation")
+
+    # Bazel folds the validation outputs it will run for this target, excluding
+    # exec and tool dependencies, into its own `_validation` output group.
+    # Package validation is moving there from runfiles; accept either until it lands.
+    groups = target[OutputGroupInfo] if OutputGroupInfo in target else struct()
+    validations = [file.basename for file in getattr(groups, "_validation", depset()).to_list()] + names
+    asserts.true(env, any([name.endswith(".validated.json") for name in validations]), "Tests must depend on package validation")
     harness = [file for file in files if file.basename.endswith(".suite")]
     asserts.equals(env, 1, len(harness))
     asserts.true(env, harness[0].is_directory)
