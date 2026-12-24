@@ -2,12 +2,14 @@ load("//component:defs.bzl", "browser_shell", "component_browser_test")
 load("//playwright:defs.bzl", "browser_runtime")
 load("//tests:execution_tags_test.bzl", "selection_policy_test")
 load("//vrt:defs.bzl", "component_visual_test", "visual_test")
-load(":defs.bzl", "capture_test", "directory", "failure_test", "harness_selection_test", "native_visual_test", "properties_test", "runtime_inputs_test", "typed_fixture")
+load(":defs.bzl", "capture_test", "directory", "failure_test", "harness_selection_test", "native_visual_test", "properties_test", "runtime_inputs_test", "runtime_root", "typed_fixture")
 
 directory(
     name = "files",
     tags = ["manual"],
 )
+
+runtime_root(name = "runtime_root")
 
 typed_fixture(name = "typed_fixture")
 
@@ -37,7 +39,7 @@ browser_shell(
         library_dirs = ["lib"],
         loader = loader,
         node = "node",
-        root = ":files",
+        root = ":runtime_root",
     )
     for arch, loader in [
         ("x64", "lib/ld-linux-x86-64.so.2"),
