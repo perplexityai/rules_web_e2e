@@ -227,7 +227,6 @@ js_binary(
 browser_runtime_archive(name = "actiond_runtime_files", archive = "runtime.tar")
 browser_runtime(
     arch = _TARGET_ARCH,
-    loader = {"x64": "lib/ld-linux-x86-64.so.2", "arm64": "lib/ld-linux-aarch64.so.1"}[_TARGET_ARCH],
     name = "actiond_browser",
     root = ":actiond_runtime_files",
     executable = "chromium/chrome-headless-shell",
@@ -436,7 +435,6 @@ runtime_directory(
 browser_runtime(
     name = "actiond_video_browser",
     arch = _TARGET_ARCH,
-    loader = {"x64": "lib/ld-linux-x86-64.so.2", "arm64": "lib/ld-linux-aarch64.so.1"}[_TARGET_ARCH],
     root = ":actiond_video_runtime_files",
     executable = "chromium/chrome-headless-shell",
     node = "bin/node",
@@ -499,7 +497,6 @@ missing_library_runtime(
 browser_runtime(
     name = "local_missing_library_browser",
     arch = _TARGET_ARCH,
-    loader = {"x64": "lib/ld-linux-x86-64.so.2", "arm64": "lib/ld-linux-aarch64.so.1"}[_TARGET_ARCH],
     root = ":local_missing_library_files",
     executable = "chromium/chrome-headless-shell",
     node = "bin/node",
