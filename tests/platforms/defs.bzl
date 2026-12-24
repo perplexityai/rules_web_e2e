@@ -91,10 +91,10 @@ def _runtime_inputs_test_impl(ctx):
 
     # Bazel folds the validation outputs it will run for this target, excluding
     # exec and tool dependencies, into its own `_validation` output group.
-    # Package validation is moving there from runfiles; accept either until it lands.
     groups = target[OutputGroupInfo] if OutputGroupInfo in target else struct()
-    validations = [file.basename for file in getattr(groups, "_validation", depset()).to_list()] + names
+    validations = [file.basename for file in getattr(groups, "_validation", depset()).to_list()]
     asserts.true(env, any([name.endswith(".validated.json") for name in validations]), "Tests must depend on package validation")
+    asserts.false(env, any([name.endswith(".validated.json") for name in names]), "Package validation must not be a runtime input")
     harness = [file for file in files if file.basename.endswith(".suite")]
     asserts.equals(env, 1, len(harness))
     asserts.true(env, harness[0].is_directory)
