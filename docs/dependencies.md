@@ -26,6 +26,7 @@ Keep browser and npm versions synchronized and compare reviewed screenshots afte
 pnpm 12's release-age exceptions name only exact recent releases selected here.
 
 Runtime has no React dependency.
+Declared-input enforcement needs Node with `module.registerHooks` (22.15+ on 22.x, or 23.5+); on older Node, tests fail rather than run unenforced.
 Consumers own their framework versions, plugins, lockfiles, and strict TypeScript configuration.
 React example tested integration; other frameworks must implement gallery renderer and validate their own compatibility.
 

@@ -42,7 +42,17 @@ diff --git a/toys/posix/ps.c b/toys/posix/ps.c
  }
  
  // process match filter for ps: Return 0 to discard, nonzero to keep
-@@ -1945,7 +1950,7 @@
+@@ -1396,7 +1401,8 @@
+   // Calculate seen fields bit array, and if we aren't deferring printing
+   // print headers now (for low memory/nommu systems).
+   TT.bits = get_headers(TT.fields, toybuf, sizeof(toybuf));
+-  if (!FLAG(M)) printf("%.*s\n", TT.width, toybuf);
++  if (!FLAG(M) && toybuf[strspn(toybuf, " ")])
++    printf("%.*s\n", TT.width, toybuf);
+   if (!(FLAG(k)||FLAG(M))) TT.show_process = show_ps;
+   TT.match_process = ps_match_process;
+   dt = dirtree_flagread("/proc", DIRTREE_SHUTUP|DIRTREE_PROC,
+@@ -1945,7 +1951,7 @@
  
  static int pgrep_match_process(long long *slot)
  {

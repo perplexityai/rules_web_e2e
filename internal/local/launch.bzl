@@ -2,6 +2,40 @@
 
 load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
 
+def _check_no_newline(value):
+    if "\n" in value:
+        fail("Local browser mount path cannot contain newline: " + repr(value))
+
+def _short_to_source(short_path):
+    _check_no_newline(short_path)
+    if short_path.startswith("../"):
+        return False, short_path[3:]
+    return True, short_path
+
+def _file_mounts(file):
+    ws, source = _short_to_source(file.short_path)
+    _check_no_newline(file.path)
+    return [
+        "link" if file.is_symlink else "file",
+        "SD" if ws else "0",
+        source,
+        source if ws else "/runfiles/" + source,
+        "alias",
+        "S" if ws else "0",
+        source,
+        "/execroot/" + file.path,
+    ]
+
+def _root_symlink_mounts(link):
+    ws, source = _short_to_source(link.target_file.short_path)
+    _check_no_newline(link.path)
+    return ["alias", "S" if ws else "0", source, "/runfiles/" + link.path]
+
+def _symlink_mounts(link):
+    ws, source = _short_to_source(link.target_file.short_path)
+    _check_no_newline(link.path)
+    return ["alias", "SD" if ws else "D", source, link.path]
+
 def local_browser_launch(ctx, root, descriptor, runfiles, job):
     loader = "lib/ld-linux-" + ("x86-64" if ctx.attr.target_arch == "x64" else "aarch64") + ".so." + ("2" if ctx.attr.target_arch == "x64" else "1")
     if descriptor["bash"] != "bin/bash" or descriptor["loader"] != loader or "lib" not in descriptor["libraryDirs"]:
@@ -17,19 +51,23 @@ def local_browser_launch(ctx, root, descriptor, runfiles, job):
     ctx.actions.write(hosts, "127.0.0.1 localhost bazel-browser\n::1 localhost bazel-browser\n")
     ctx.actions.write(nsswitch, "hosts: files\n")
     inputs = runfiles.merge(ctx.runfiles(files = [hosts, nsswitch])).merge(bash).merge(ctx.runfiles(files = [job, ctx.file.local_tools, ctx.file._runfiles_tools] + library_files))
-    mounts = {}
-    for file in inputs.files.to_list():
-        source = to_rlocation_path(ctx, file)
-        mounts["/runfiles/" + source] = ("link" if file.is_symlink else "file", source)
-        mounts["/execroot/" + file.path] = ("alias", source)
-    for link in inputs.root_symlinks.to_list():
-        mounts["/runfiles/" + link.path] = ("alias", to_rlocation_path(ctx, link.target_file))
-    for link in inputs.symlinks.to_list():
-        mounts["/runfiles/" + ctx.workspace_name + "/" + link.path] = ("alias", to_rlocation_path(ctx, link.target_file))
-    mounts["/etc/hosts"] = ("file", to_rlocation_path(ctx, hosts))
-    mounts["/etc/nsswitch.conf"] = ("file", to_rlocation_path(ctx, nsswitch))
     manifest = ctx.actions.declare_file(ctx.label.name + ".mounts")
-    ctx.actions.write(manifest, "".join([kind + "\0" + source + "\0" + destination + "\0" for destination, (kind, source) in mounts.items()]))
+    mounts = ctx.actions.args()
+    mounts.set_param_file_format("multiline")
+    mounts.add_all(inputs.files, map_each = _file_mounts, expand_directories = False)
+    mounts.add_all(inputs.root_symlinks, map_each = _root_symlink_mounts, expand_directories = False)
+    mounts.add_all(inputs.symlinks, map_each = _symlink_mounts, expand_directories = False)
+    mounts.add_all([
+        "file",
+        "0",
+        to_rlocation_path(ctx, hosts),
+        "/etc/hosts",
+        "file",
+        "0",
+        to_rlocation_path(ctx, nsswitch),
+        "/etc/nsswitch.conf",
+    ])
+    ctx.actions.write(manifest, content = mounts)
     executable = ctx.actions.declare_file(ctx.label.name)
     ctx.actions.expand_template(
         template = ctx.file._local_launcher,
@@ -48,6 +86,7 @@ def local_browser_launch(ctx, root, descriptor, runfiles, job):
             "%{node}": descriptor["node"],
             "%{mode}": ctx.attr.mode,
             "%{arch}": ctx.attr.target_arch,
+            "%{workspace}": ctx.workspace_name,
         },
     )
     providers = [DefaultInfo(executable = executable, runfiles = inputs.merge(ctx.runfiles(files = [manifest]))), OutputGroupInfo(inputs = inputs.files)]

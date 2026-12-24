@@ -1,6 +1,6 @@
 load("@aspect_rules_js//js:defs.bzl", "js_test")
 load("//tools:typescript.bzl", "tool_sources")
-load(":defs.bzl", "runfiles_tools", "test_tools")
+load(":defs.bzl", "runfiles_tools", "shell_path", "test_tools")
 
 tool_sources(deps = [
     "//:node_modules/@bazel/runfiles",
@@ -23,12 +23,21 @@ tool_sources(deps = [
     ]
 ]
 
+shell_path(
+    name = "shell_path",
+    testonly = True,
+)
+
 js_test(
     name = "tools_test",
     size = "small",
-    args = ["$(rlocationpaths :tools)"],
+    args = [
+        "$(rlocationpath :shell_path)",
+        "$(rlocationpaths :tools)",
+    ],
     data = [
         "package.json",
+        ":shell_path",
         ":test_typecheck",
         ":tools",
     ],

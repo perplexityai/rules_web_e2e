@@ -63,3 +63,13 @@ runfiles_tools = rule(
         "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),
     },
 )
+
+def _shell_path_impl(ctx):
+    output = ctx.actions.declare_file(ctx.label.name)
+    ctx.actions.write(output, ctx.toolchains["@rules_shell//shell:toolchain_type"].path + "\n")
+    return [DefaultInfo(files = depset([output]))]
+
+shell_path = rule(
+    implementation = _shell_path_impl,
+    toolchains = ["@rules_shell//shell:toolchain_type"],
+)

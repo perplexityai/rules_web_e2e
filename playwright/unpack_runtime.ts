@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import * as tar from 'tar';
@@ -44,10 +43,14 @@ export function assemble(
     if (destinations.slice(0, index).some((other) => inside(other, value) || inside(value, other)))
       throw new Error(`Overlapping runtime output paths: ${value}`);
   });
-  const temporary = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'runtime-unpack-')));
-  const root = path.join(temporary, 'root');
-  fs.mkdirSync(root);
+  // Extract inside the declared output so the action writes nowhere else; the
+  // scratch tree is removed before the action finishes, even on failure.
+  fs.mkdirSync(output, { recursive: true });
+  const temporary = fs.mkdtempSync(path.join(output, '.runtime-unpack-'));
+  const scratch = path.basename(temporary);
   try {
+    const root = path.join(fs.realpathSync(temporary), 'root');
+    fs.mkdirSync(root);
     for (const archive of archives) {
       tar.extractSync({
         file: archive,
@@ -85,23 +88,27 @@ export function assemble(
         },
       });
     }
+    if (destinations.some((value) => value.split('/')[0] === scratch))
+      throw new Error(`Runtime output path collides with the unpack scratch directory: ${scratch}`);
+    if (!Object.keys(paths).length && fs.existsSync(path.join(root, scratch)))
+      throw new Error(`Runtime archive collides with the unpack scratch directory: ${scratch}`);
     if (Object.keys(paths).length) {
       for (const [source, target] of Object.entries(paths).sort())
         materialize(root, path.join(root, relative(source)), path.join(output, target));
     } else materialize(root, root, output);
-    // Bazel copies declared files after this action. Validate their destinations
-    // against the normalized archive without reading those inputs here.
-    for (const target of Object.values(files)) {
-      const destination = path.join(output, target);
-      if (fs.existsSync(destination))
-        throw new Error(`Additional runtime file would overwrite archive content: ${destination}`);
-    }
   } finally {
     fs.rmSync(temporary, { recursive: true, force: true });
   }
+  // Bazel copies declared files after this action. Validate their destinations
+  // against the normalized archive without reading those inputs here.
+  for (const target of Object.values(files)) {
+    const destination = path.join(output, target);
+    if (fs.existsSync(destination))
+      throw new Error(`Additional runtime file would overwrite archive content: ${destination}`);
+  }
 }
-main(import.meta.url, () =>
-  process.argv[2] === '--manifest'
-    ? assemble(readJson(process.argv[3]), process.argv[4])
-    : assemble({ archives: [process.argv[2]] }, process.argv[3]),
-);
+main(import.meta.url, () => {
+  if (process.argv[2] !== '--manifest')
+    throw new Error('Usage: unpack_runtime --manifest <manifest.json> <output>');
+  assemble(readJson(process.argv[3]), process.argv[4]);
+});

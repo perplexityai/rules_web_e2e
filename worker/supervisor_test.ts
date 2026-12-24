@@ -11,7 +11,7 @@ import { cli } from './main.js';
 import { bazelConfig, preflight, supervise } from './supervisor.js';
 const node = fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath);
 async function fixture(t: TestContext, mode = 'listen') {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'supervisor-'));
+  const root = fs.mkdtempSync(path.join(process.env.TEST_TMPDIR || os.tmpdir(), 'supervisor-'));
   t.after(() => {
     if (!(t as TestContext & { passed?: boolean }).passed && fs.existsSync(path.join(root, 'logs')))
       for (const dir of fs.readdirSync(path.join(root, 'logs')))

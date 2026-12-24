@@ -22,7 +22,7 @@ Libmagic database compiler runs on build execution platform and also uses musl o
 `repositories.bzl` pins source archives and BCR overlays.
 Two small local patches applied through repository rules so they also apply in consuming modules (root-only module overrides would not):
 
-- Toybox: use musl's syslog-name definitions in compilation unit using them, and make `pgrep -g` select process groups instead of Unix groups used by `ps -g`.
+- Toybox: use musl's syslog-name definitions in compilation unit using them, make `pgrep -g` select process groups instead of Unix groups used by `ps -g`, and backport upstream b8186ba so `ps -o stat=` prints no blank header line, as POSIX requires.
 - libmagic: compile its database using declared Python/compiler inputs instead of host cat/mv/rm commands, with static Linux build-time compiler.
 
 Overlays' module-version expressions fixed to pinned source versions because these patched sources repositories, not independent Bazel modules.

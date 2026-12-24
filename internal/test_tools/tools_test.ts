@@ -8,19 +8,19 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { runfiles } from '@bazel/runfiles';
 import { unzipSync } from 'fflate';
+const [shellPathRunfile, ...toolArgs] = process.argv.slice(2);
+const bash = fs.readFileSync(runfiles.resolve(shellPathRunfile), 'utf8').trim();
 const files = Object.fromEntries(
-  process.argv
-    .slice(2)
-    .flatMap((arg) => arg.split(' '))
-    .map((p) => [path.basename(p), runfiles.resolve(p)]),
+  toolArgs.flatMap((arg) => arg.split(' ')).map((p) => [path.basename(p), runfiles.resolve(p)]),
 );
 function fixture(t: TestContext) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-'));
+  const root = fs.mkdtempSync(path.join(process.env.TEST_TMPDIR || os.tmpdir(), 'tools-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const env = { ...process.env, PATH: '', MAGIC: files['magic.mgc'], LC_ALL: 'C' };
+  const env: NodeJS.ProcessEnv = { ...process.env, PATH: '', LC_ALL: 'C' };
+  delete env.MAGIC;
   const run = (command: string, ...args: string[]) =>
     execFileSync(
-      '/bin/bash',
+      bash,
       ['-c', 'source "$1"; shift; "$@"', 'tools', files['tools.bash-env'], command, ...args],
       { cwd: root, env, encoding: 'utf8' },
     );

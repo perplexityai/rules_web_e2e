@@ -59,8 +59,7 @@ def _native_test(ctx, root, descriptor, runfiles, job):
             to_rlocation_path(ctx, job),
         ),
     ]) + "\n", is_executable = True)
-    inputs = [executable, job, setup] + ctx.attr._test_tools[DefaultInfo].files.to_list()
-    runfiles = runfiles.merge(ctx.runfiles(files = inputs))
+    runfiles = runfiles.merge(ctx.runfiles(files = [executable, job, setup], transitive_files = ctx.attr._test_tools[DefaultInfo].files)).merge(ctx.attr._test_tools[DefaultInfo].default_runfiles)
     return [
         DefaultInfo(executable = executable, runfiles = runfiles),
         OutputGroupInfo(inputs = runfiles.files),

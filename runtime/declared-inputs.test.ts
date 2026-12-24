@@ -114,3 +114,24 @@ test('rejects imports the test does not declare, whatever the execroot holds', (
     );
   });
 });
+
+test('fails closed when Node cannot register resolve hooks', () => {
+  withFixture(({ runfiles, spec }) => {
+    const hook = fileURLToPath(new URL('./declared-inputs-hook.js', import.meta.url));
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--import=data:text/javascript,import m from "node:module"; delete m.registerHooks;',
+        `--import=${hook}`,
+        spec('declared'),
+      ],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, NODE_OPTIONS: '', VRT_INPUTS: runfiles, TEST_WORKSPACE: '_main' },
+      },
+    );
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /cannot enforce declared inputs/);
+    assert.doesNotMatch(result.stdout, /declared/);
+  });
+});

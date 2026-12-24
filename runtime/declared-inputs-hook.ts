@@ -8,7 +8,13 @@ import { undeclaredInput, undeclaredInputError } from './declared-inputs.js';
 const inputs = process.env.VRT_INPUTS;
 const workspace = process.env.TEST_WORKSPACE;
 const hooks = (module as unknown as { registerHooks?: (hooks: object) => void }).registerHooks;
-if (inputs && workspace && hooks) {
+if (inputs && workspace) {
+  // Without the hook, undeclared outputs in the execroot would resolve silently.
+  if (!hooks)
+    throw new Error(
+      `Node ${process.version} lacks module.registerHooks, so this test cannot enforce declared inputs. ` +
+        'Use Node 22.15+ on 22.x, or 23.5+.',
+    );
   hooks({
     resolve(
       specifier: string,
