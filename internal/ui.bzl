@@ -33,7 +33,7 @@ def _common_directory(files):
 
 def _inputs_impl(ctx):
     tests = []
-    runfiles = ctx.runfiles()
+    suite_runfiles = []
     for target in ctx.attr.suites:
         suites = target[_SuitesInfo].suites
         if not suites:
@@ -42,7 +42,8 @@ def _inputs_impl(ctx):
             if suite.mode != "e2e":
                 fail("web_e2e_ui supports managed-server E2E suites only")
             tests.extend(suite.tests)
-            runfiles = runfiles.merge(suite.runfiles)
+            suite_runfiles.append(suite.runfiles)
+    runfiles = ctx.runfiles().merge_all(suite_runfiles)
     tests = depset(tests).to_list()
     if not tests:
         fail("suites must select at least one compiled spec")
@@ -117,10 +118,13 @@ def _inputs_impl(ctx):
         output = launcher,
         substitutions = {"%{bundle}": json.encode(to_rlocation_path(ctx, bundle))},
     )
-    for target in [ctx.attr.config, ctx.attr.playwright] + ctx.attr.data:
-        runfiles = runfiles.merge(target[DefaultInfo].default_runfiles).merge(ctx.runfiles(transitive_files = target[DefaultInfo].files))
+    dependencies = [target[DefaultInfo] for target in [ctx.attr.config, ctx.attr.playwright] + ctx.attr.data]
+    bundle_runfiles = ctx.runfiles(
+        files = [launcher, bundle],
+        transitive_files = depset(transitive = [info.files for info in dependencies]),
+    ).merge_all([runfiles] + [info.default_runfiles for info in dependencies])
     return [
-        DefaultInfo(files = depset([launcher]), runfiles = runfiles.merge(ctx.runfiles(files = [launcher, bundle]))),
+        DefaultInfo(files = depset([launcher]), runfiles = bundle_runfiles),
         OutputGroupInfo(ui_bundle = depset([bundle])),
     ]
 
@@ -160,6 +164,5 @@ def web_e2e_ui(name, suites, config, playwright = Label("//runtime:playwright"),
         patch_node_fs = False,
         copy_data_to_bin = False,
         testonly = True,
-        tags = ["manual"],
         visibility = visibility,
     )

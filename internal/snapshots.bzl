@@ -54,6 +54,10 @@ def snapshot_update(name, snapshot_dir, common, args, tags, snapshots = []):
 
 def source_update(name, capture, directory, destination, visual = False, tags = [], tree = None):
     """Use one guarded bazel-lib writer for both VRT and native snapshots."""
+
+    # Only the invoking module's sources are writable; dependency repositories are read-only.
+    if native.repo_name() != "":
+        return
     if tree == None:
         directory_path(name = name + "_snapshot_tree", directory = ":" + capture, path = directory, tags = ["manual"])
         tree = ":" + name + "_snapshot_tree"

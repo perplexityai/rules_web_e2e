@@ -23,7 +23,6 @@ test('failed remote capture preserves local baselines and returns failure artifa
   fs.writeFileSync(
     path.join(remote, 'artifacts/baseline-before.json'),
     JSON.stringify({
-      workspace: '_main',
       hashes: {
         'old.png': createHash('sha256').update('keep').digest('hex'),
       },
@@ -78,7 +77,7 @@ test('edits made during capture are not overwritten by the result consumer', (t)
   const before = createHash('sha256').update('before capture').digest('hex');
   fs.writeFileSync(
     path.join(remote, 'artifacts/baseline-before.json'),
-    JSON.stringify({ workspace: '_main', hashes: { 'old.png': before } }),
+    JSON.stringify({ hashes: { 'old.png': before } }),
   );
   fs.writeFileSync(path.join(remote, 'artifacts/reference/new.png'), 'new capture');
   fs.writeFileSync(
@@ -112,7 +111,7 @@ test('a concurrent update cannot write into a locked baseline directory', (t) =>
   fs.mkdirSync(destination, { recursive: true });
   fs.writeFileSync(
     path.join(remote, 'artifacts/baseline-before.json'),
-    JSON.stringify({ workspace: '_main', hashes: {} }),
+    JSON.stringify({ hashes: {} }),
   );
   fs.writeFileSync(path.join(remote, 'artifacts/reference/new.png'), 'new capture');
   fs.writeFileSync(
@@ -163,7 +162,15 @@ test('remote job preserves a failing subprocess result for the update command', 
   const output = path.join(root, 'output');
   const node = fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath);
   runRemoteJob(
-    { runner, env: { VRT_TIMEOUT_MS: TEST_VRT_TIMEOUT_MS }, args: [], output, mode: 'capture' },
+    {
+      runner,
+      env: { VRT_TIMEOUT_MS: TEST_VRT_TIMEOUT_MS },
+      args: [],
+      output,
+      mode: 'capture',
+      execution: 'local',
+      hostExecution: false,
+    },
     node,
     { NODE_OPTIONS: '' },
   );
@@ -180,7 +187,15 @@ for (const exitCode of [0, 7]) {
     const output = path.join(root, 'output');
     const node = fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath);
     runRemoteJob(
-      { runner, env: { VRT_TIMEOUT_MS: TEST_VRT_TIMEOUT_MS }, args: [], output, mode: 'capture' },
+      {
+        runner,
+        env: { VRT_TIMEOUT_MS: TEST_VRT_TIMEOUT_MS },
+        args: [],
+        output,
+        mode: 'capture',
+        execution: 'local',
+        hostExecution: false,
+      },
       node,
       { NODE_OPTIONS: '' },
     );
@@ -199,7 +214,13 @@ for (const exitCode of [0, 7])
       path.join(root, 'consumer.mjs'),
       `import fs from 'node:fs';
     fs.writeFileSync(process.env.XML_OUTPUT_FILE, '<test/>');
-    console.log(JSON.stringify({pid: process.pid, tmp: process.env.TEST_TMPDIR, args: process.argv.slice(2)}));
+    console.log(JSON.stringify({
+      pid: process.pid,
+      tmp: process.env.TEST_TMPDIR,
+      args: process.argv.slice(2),
+      execution: process.env.VRT_EXECUTION,
+      hostExecution: process.env.VRT_HOST_EXECUTION,
+    }));
     process.exitCode = ${exitCode};`,
     );
     fs.writeFileSync(
@@ -210,6 +231,8 @@ for (const exitCode of [0, 7])
         args: [],
         output: '',
         mode: 'test',
+        execution: 'actiond',
+        hostExecution: true,
       }),
     );
     const result = spawnSync(
@@ -224,7 +247,6 @@ for (const exitCode of [0, 7])
         env: {
           ...process.env,
           NODE_OPTIONS: '',
-          VRT_HOST_EXECUTION: '1',
           TEST_SRCDIR: root,
           TEST_TMPDIR: root,
           TEST_UNDECLARED_OUTPUTS_DIR: root,
@@ -237,7 +259,43 @@ for (const exitCode of [0, 7])
       pid: result.pid,
       tmp: root,
       args: ['--grep=one'],
+      execution: 'actiond',
+      hostExecution: '1',
     });
     assert.equal(fs.readFileSync(path.join(root, 'test.xml'), 'utf8'), '<test/>');
     assert.equal(fs.existsSync(path.join(root, 'result.json')), false);
   });
+
+test('remote-runner rejects unknown execution mode in job.json', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-bad-exec-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const node = fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath);
+  fs.writeFileSync(
+    path.join(root, 'job.json'),
+    JSON.stringify({
+      runner: 'consumer.mjs',
+      env: {},
+      args: [],
+      output: '',
+      mode: 'test',
+      execution: 'invalid',
+      hostExecution: true,
+    }),
+  );
+  const result = spawnSync(
+    node,
+    [new URL('./remote-runner.js', import.meta.url).pathname, path.join(root, 'job.json')],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        NODE_OPTIONS: '',
+        TEST_SRCDIR: root,
+        TEST_TMPDIR: root,
+        TEST_UNDECLARED_OUTPUTS_DIR: root,
+      },
+    },
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Unsupported browser execution mode: invalid/);
+});

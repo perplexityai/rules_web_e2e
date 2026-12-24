@@ -201,6 +201,7 @@ jobs:
           (
             cd "$work/actiond"
             flags=(--bes_backend= --remote_executor= --remote_cache= --spawn_strategy=local --jobs=2)
+            flags+=("--downloader_config=$GITHUB_WORKSPACE/e2e-tests/actiond/downloader.config")
             target=//cmd/windows-actiond:windows-actiond_windows_x86_64
             bazelisk --output_base="$work/worker-output" build "${flags[@]}" "$target"
             worker=$(bazelisk --output_base="$work/worker-output" cquery "${flags[@]}" "$target" --output=starlark '--starlark:expr=providers(target)["DefaultInfo"].files_to_run.executable.path')

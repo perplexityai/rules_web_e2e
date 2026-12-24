@@ -59,8 +59,7 @@ def _native_test(ctx, root, descriptor, runfiles, job):
             to_rlocation_path(ctx, job),
         ),
     ]) + "\n", is_executable = True)
-    inputs = [executable, job, setup] + ctx.attr._test_tools[DefaultInfo].files.to_list()
-    runfiles = runfiles.merge(ctx.runfiles(files = inputs))
+    runfiles = runfiles.merge(ctx.runfiles(files = [executable, job, setup], transitive_files = ctx.attr._test_tools[DefaultInfo].files)).merge(ctx.attr._test_tools[DefaultInfo].default_runfiles)
     return [
         DefaultInfo(executable = executable, runfiles = runfiles),
         OutputGroupInfo(inputs = runfiles.files),
@@ -69,8 +68,6 @@ def _native_test(ctx, root, descriptor, runfiles, job):
             "USER": "test",
             "LANG": "C.UTF-8",
             "TZ": "UTC",
-            "VRT_EXECUTION": ctx.attr.execution,
-            "VRT_HOST_EXECUTION": "1" if ctx.attr.host_vrt else "0",
         }),
         testing.ExecutionInfo({"no-remote": "1"} if ctx.attr.host_vrt else {"no-local": "1"}),
     ]
@@ -97,6 +94,8 @@ def _remote_impl(ctx):
         "args": [] if native_test else [ctx.expand_location(value, targets = locations) for value in ctx.attr.args],
         "output": "",
         "mode": ctx.attr.mode,
+        "execution": ctx.attr.execution,
+        "hostExecution": ctx.attr.host_vrt,
         # Include caller execution properties in each cache layer.
         "execution_properties": ctx.attr.exec_properties if ctx.attr.execution in ["local", "rbe"] else {},
     }))
@@ -135,11 +134,12 @@ def _remote_impl(ctx):
 def _artifact_impl(ctx):
     output = ctx.actions.declare_directory(ctx.label.name + ".results")
     launcher = ctx.attr.launcher[DefaultInfo]
-    requirements = {"no-local": "1"}
-    if ctx.attr.host_vrt or ctx.attr.execution == "local":
-        requirements = {"no-remote": "1"}
     if ctx.attr.execution == "local":
         requirements = {"no-remote-exec": "1", "no-sandbox": "1"}
+    elif ctx.attr.host_vrt:
+        requirements = {"no-remote": "1"}
+    else:
+        requirements = {"no-local": "1"}
     requirements.update({tag: "1" for tag in ctx.attr.tags if tag in ["no-cache", "no-remote-cache", "no-remote-cache-upload"]})
     ctx.actions.run(
         executable = launcher.files_to_run,
@@ -152,8 +152,6 @@ def _artifact_impl(ctx):
             "TMPDIR": "/tmp",
             "LANG": "C.UTF-8",
             "TZ": "UTC",
-            "VRT_EXECUTION": ctx.attr.execution,
-            "VRT_HOST_EXECUTION": "1" if ctx.attr.host_vrt else "0",
         },
         execution_requirements = requirements,
         mnemonic = "VrtCapture",

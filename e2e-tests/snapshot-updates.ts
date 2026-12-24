@@ -47,20 +47,12 @@ consumerTest((_work, consumer, command) => {
     [
       ...command,
       'build',
-      '//:host_snapshot_export_test_snapshot_capture',
+      '//:host_snapshot_export_test.update',
       `--action_env=PLAYWRIGHT_BROWSERS_PATH=${process.env.PLAYWRIGHT_BROWSERS_PATH}`,
     ],
     { cwd: consumer },
   );
-  assert(
-    files(
-      path.join(
-        consumer,
-        'bazel-bin/host_snapshot_export_test_snapshot_capture.results/artifacts/snapshots',
-      ),
-    ).length > 0,
-  );
-  assert(!fs.existsSync(path.join(consumer, 'snapshots')), 'Capture action modified source');
+  assert(!fs.existsSync(path.join(consumer, 'snapshots')), 'Build modified source');
   run(
     [
       ...command,

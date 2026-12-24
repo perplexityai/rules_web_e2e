@@ -40,10 +40,10 @@ http_file(
 
 # Build native test-launcher tools for consumers' Linux browser targets.
 # The source overlays also need rules_license and rules_cc.
-bazel_dep(name = "llvm", version = "0.8.19")
+bazel_dep(name = "llvm", version = "0.8.28")
 bazel_dep(name = "rules_license", version = "1.0.0")
 bazel_dep(name = "zip", version = "3.0")
-bazel_dep(name = "rules_cc", version = "0.2.22")
+bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
 
 # Matches the buildifier version and fix modes AGI applies to shared sources.

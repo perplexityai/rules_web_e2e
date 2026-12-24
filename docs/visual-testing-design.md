@@ -136,3 +136,4 @@ Move README files and other content outside it.
 Mixed-content directories are rejected before writing.
 Failed or empty captures, concurrent updates, and edits made during capture leave source files untouched.
 Only `bazel run <target>.update` writes source baselines.
+Only targets in the invoking module get `.update`; dependency repositories have no update target.
