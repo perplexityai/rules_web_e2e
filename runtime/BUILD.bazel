@@ -73,6 +73,23 @@ ts_project(
     ],
 )
 
+filegroup(
+    name = "capture_browser_test_entry",
+    testonly = True,
+    srcs = ["capture-browser.test.js"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "capture_browser_test_files",
+    testonly = True,
+    srcs = [
+        "package.json",
+        ":test_typecheck",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 js_library(
     name = "files",
     srcs = [
