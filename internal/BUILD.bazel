@@ -1,5 +1,17 @@
 load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_library")
+load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
 load(":remote.bzl", "linux_platform")
+
+string_setting(
+    name = "ui_platform",
+    build_setting_default = "",
+)
+
+config_setting(
+    name = "test_execution",
+    flag_values = {":ui_platform": ""},
+    visibility = ["//visibility:public"],
+)
 
 exports_files([
     "capture-launcher.sh.tpl",

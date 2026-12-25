@@ -5,22 +5,58 @@ load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory_bin_action")
 load("@bazel_lib//lib:paths.bzl", "relative_file", "to_repository_relative_path", "to_rlocation_path")
 load("//playwright:defs.bzl", "PlaywrightInfo")
 
-BrowserSuiteInfo = provider(fields = ["tests", "runfiles", "mode"])
+BrowserSuiteInfo = provider(fields = ["owner", "tests", "runfiles", "mode"])
 _SuitesInfo = provider(fields = ["suites"])
 
+# Only the UI remembers its platform across the browser's Linux transition.
+_UI_PLATFORM = str(Label("//internal:ui_platform"))
+_PLATFORMS = "//command_line_option:platforms"
+
+def _remember_platform(settings, _attr):
+    return {_UI_PLATFORM: str(settings[_PLATFORMS][0])}
+
+_ui_suites = transition(
+    implementation = _remember_platform,
+    inputs = [_PLATFORMS],
+    outputs = [_UI_PLATFORM],
+)
+
+def _restore_platform(settings, _attr):
+    if not settings[_UI_PLATFORM]:
+        return {}
+    return {_PLATFORMS: [settings[_UI_PLATFORM]], _UI_PLATFORM: ""}
+
+suite_platform = transition(
+    implementation = _restore_platform,
+    inputs = [_UI_PLATFORM],
+    outputs = [_PLATFORMS, _UI_PLATFORM],
+)
+
+def _clear_host_marker(settings, attr):
+    # Host inputs already use the developer platform. Share their entire graph with the test.
+    if not settings[_UI_PLATFORM] or getattr(attr, "browser", True):
+        return {}
+    return {_UI_PLATFORM: ""}
+
+suite_inputs = transition(
+    implementation = _clear_host_marker,
+    inputs = [_UI_PLATFORM],
+    outputs = [_UI_PLATFORM],
+)
+
 def _suites_impl(target, ctx):
-    if BrowserSuiteInfo in target:
-        return [_SuitesInfo(suites = [target[BrowserSuiteInfo]])]
     suites = []
-    dependencies = getattr(ctx.rule.attr, "data", [])
     if ctx.rule.kind == "test_suite":
-        dependencies = dependencies + ctx.rule.attr.tests
-    for dependency in dependencies:
-        if _SuitesInfo in dependency:
+        for dependency in ctx.rule.attr.tests:
             suites.extend(dependency[_SuitesInfo].suites)
+    elif BrowserSuiteInfo in target:
+        suites.append(target[BrowserSuiteInfo])
+    elif ctx.rule.kind == "js_test":
+        # Ignore unrelated descriptors even if a host test lists them directly in data.
+        suites = [dep[BrowserSuiteInfo] for dep in ctx.rule.attr.data if BrowserSuiteInfo in dep and dep[BrowserSuiteInfo].owner == target.label]
     return [_SuitesInfo(suites = suites)]
 
-_suites = aspect(implementation = _suites_impl, attr_aspects = ["data", "tests"])
+_suites = aspect(implementation = _suites_impl, attr_aspects = ["tests"])
 
 def _common_directory(files):
     parts = [file.path.split("/")[:-1] for file in files]
@@ -143,7 +179,8 @@ def _inputs_impl(ctx):
 _inputs = rule(
     implementation = _inputs_impl,
     attrs = {
-        "suites": attr.label_list(mandatory = True, aspects = [_suites]),
+        "suites": attr.label_list(mandatory = True, aspects = [_suites], cfg = _ui_suites),
+        "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),
         "config": attr.label(mandatory = True, allow_files = True),
         "playwright": attr.label(mandatory = True, providers = [PlaywrightInfo]),
         "data": attr.label_list(allow_files = True),

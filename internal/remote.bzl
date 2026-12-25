@@ -7,6 +7,7 @@ load("//internal/test_tools:defs.bzl", "TestToolsInfo")
 load("//playwright:defs.bzl", "BrowserRuntimeInfo")
 load(":runtime_paths.bzl", "runtime_library_path")
 load(":snapshots.bzl", "source_update")
+load(":ui.bzl", "BrowserSuiteInfo")
 
 def _linux_impl(_settings, attr):
     return {"//command_line_option:platforms": [str(attr.target_platform)]}
@@ -100,10 +101,11 @@ def _remote_impl(ctx):
         "execution_properties": ctx.attr.exec_properties if ctx.attr.execution in ["local", "rbe"] else {},
     }))
     descriptor = browser.descriptor
+    suite = [ctx.attr.inputs[0][BrowserSuiteInfo]] if native_test else []
     if ctx.attr.execution == "local":
-        return local_browser_launch(ctx, root, descriptor, runfiles, job)
+        return local_browser_launch(ctx, root, descriptor, runfiles, job) + suite
     if native_test:
-        return _native_test(ctx, root, descriptor, runfiles, job)
+        return _native_test(ctx, root, descriptor, runfiles, job) + suite
     executable = ctx.actions.declare_file(ctx.label.name)
     bash_runfiles = ctx.attr._bash_runfiles[DefaultInfo].default_runfiles
     toybox = ctx.file._runfiles_tools

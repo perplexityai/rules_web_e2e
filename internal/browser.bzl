@@ -9,7 +9,7 @@ load(":matching.bzl", "matching_config")
 load(":remote.bzl", "remote_browser_test")
 load(":runtime_inputs.bzl", "compiled_runtime_runfiles")
 load(":snapshots.bzl", "snapshot_update")
-load(":ui.bzl", "BrowserSuiteInfo")
+load(":ui.bzl", "BrowserSuiteInfo", "suite_inputs", "suite_platform")
 
 ShellInfo = provider(fields = ["directory", "entry_point"])
 
@@ -126,8 +126,8 @@ def _inputs_impl(ctx):
         "browser": ctx.attr.browser[BrowserRuntimeInfo].descriptor if ctx.attr.browser else None,
     }))
     inputs = ctx.runfiles(files = [result, harness] + ([ctx.file.capture_manifest] if ctx.file.capture_manifest else []) + ([browser_cache] if browser_cache else []))
-    compiled_inputs = [ctx.attr.tests, ctx.attr.config, ctx.attr.matching, ctx.attr.server, ctx.attr.shell]
-    unfiltered_inputs = [ctx.attr.playwright, ctx.attr.browser, ctx.attr.sources]
+    compiled_inputs = ctx.attr.tests + [ctx.attr.config, ctx.attr.matching, ctx.attr.server, ctx.attr.shell]
+    unfiltered_inputs = [ctx.attr.playwright, ctx.attr.browser] + ctx.attr.sources
     directories = {}
 
     # Explicit data and runtime packages win when also present in compiled inputs.
@@ -151,19 +151,22 @@ def _inputs_impl(ctx):
                 inputs = inputs.merge(target[DefaultInfo].default_runfiles)
                 inputs = inputs.merge(ctx.runfiles(transitive_files = target[DefaultInfo].files))
     ui_runfiles = ctx.runfiles(files = tests)
-    for target in [ctx.attr.tests, ctx.attr.sources]:
+    for target in ctx.attr.tests + ctx.attr.sources:
         if target:
             ui_runfiles = ui_runfiles.merge(target[DefaultInfo].default_runfiles).merge(ctx.runfiles(transitive_files = target[DefaultInfo].files))
     return [
         DefaultInfo(files = depset([result]), runfiles = inputs),
-        BrowserSuiteInfo(tests = tests, runfiles = ui_runfiles, mode = ctx.attr.mode),
+        BrowserSuiteInfo(owner = ctx.label.same_package_label(ctx.attr.suite_name), tests = tests, runfiles = ui_runfiles, mode = ctx.attr.mode),
     ]
 
 _inputs = rule(
     implementation = _inputs_impl,
+    cfg = suite_inputs,
     toolchains = ["@bazel_lib//lib:copy_to_directory_toolchain_type"],
     attrs = {
-        "tests": attr.label(),
+        "suite_name": attr.string(mandatory = True),
+        "tests": attr.label(cfg = suite_platform),
+        "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),
         "capture_manifest": attr.label(allow_single_file = [".json"]),
         "config": attr.label(allow_files = True),
         "matching": attr.label(allow_files = True),
@@ -172,7 +175,7 @@ _inputs = rule(
         "cache_static": attr.bool(),
         "playwright": attr.label(providers = [PlaywrightInfo]),
         "browser": attr.label(providers = [BrowserRuntimeInfo]),
-        "sources": attr.label(),
+        "sources": attr.label(cfg = suite_platform),
         "mode": attr.string(mandatory = True, values = ["component", "e2e", "process", "visual", "visual-spec"]),
         "runtime_only": attr.bool(default = True),
         "host_browsers": attr.label(),
@@ -284,6 +287,7 @@ def browser_test(
     js_library(name = name + "_sources", srcs = baselines + snapshots, data = data, copy_data_to_bin = not process_owned)
     _inputs(
         name = name + "_inputs",
+        suite_name = name,
         tests = tests,
         capture_manifest = capture_manifest,
         server = server,
@@ -330,6 +334,14 @@ def browser_test(
     # credentials, in the action it stores and runs. PLAYWRIGHT_BROWSERS_PATH
     # carries none.
     host_tags = ["no-remote-exec"] if env_inherit and "no-remote-exec" not in tags else []
+
+    # UI collection needs the descriptor, not a separate copy of the test runtime.
+    # Leave configurable data intact: Bazel does not support nested selects.
+    host = dict(common)
+    if type(data) == "list":
+        test_execution = Label("//internal:test_execution")
+        host["data"] = select({test_execution: common["data"], "//conditions:default": [":" + name + "_inputs"]})
+        host["env"] = select({test_execution: common["env"], "//conditions:default": {}})
     js_test(
         name = name,
         patch_node_fs = True,
@@ -339,7 +351,7 @@ def browser_test(
         timeout = timeout,
         shard_count = shard_count,
         exec_properties = exec_properties,
-        **common
+        **host
     )
 
     if snapshot_dir:

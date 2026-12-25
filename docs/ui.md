@@ -57,6 +57,9 @@ Rebuild/relaunch after TypeScript edits.
 `mode = "source"` and `source_config` are no longer supported; this rule uses declared compiled suites and the declared Playwright runtime only.
 
 Managed-server E2E suites are supported.
+For suites with a declared `browser`, the UI uses the developer platform's compiled specs and data, not the isolated Linux browser runtime.
+Tests referenced only as transitive data are not selected.
+Unrelated tests in a mixed `test_suite` are skipped; each top-level selection must include a browser suite.
 Component, visual, and process-owned suites require different runtime contracts and are rejected.
 
 On Linux without `DISPLAY` or `WAYLAND_DISPLAY`, the launcher serves the UI on loopback and prints its URL instead of opening a headed browser.
