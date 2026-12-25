@@ -9,6 +9,8 @@ for (const spec of JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))) {
   if (reference) {
     const inline = reference.startsWith('data:')
     const mapFile = inline ? spec.input : path.join(path.dirname(spec.input), reference)
+    if (!inline && mapFile !== spec.sourceMap)
+      throw new Error(`Expected a declared sibling source map for ${spec.input}, got ${reference}`)
     const map = JSON.parse(inline ? Buffer.from(reference.split(',')[1], 'base64').toString() : fs.readFileSync(mapFile, 'utf8'))
     sources = map.sources.map(source => path.join(path.dirname(mapFile), map.sourceRoot || '', source))
   }

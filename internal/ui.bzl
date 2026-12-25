@@ -2,7 +2,7 @@
 
 load("@aspect_rules_js//js:defs.bzl", "js_binary")
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory_bin_action")
-load("@bazel_lib//lib:paths.bzl", "to_repository_relative_path", "to_rlocation_path")
+load("@bazel_lib//lib:paths.bzl", "relative_file", "to_repository_relative_path", "to_rlocation_path")
 load("//playwright:defs.bzl", "PlaywrightInfo")
 
 BrowserSuiteInfo = provider(fields = ["tests", "runfiles", "mode"])
@@ -55,12 +55,15 @@ def _inputs_impl(ctx):
     generated = []
     destinations = {}
     wrappers = []
+    expected_maps = {file.path + ".map": True for file in tests}
+    maps = {file.path: file for file in runfiles.files.to_list() if file.path in expected_maps}
     for file in tests:
         destination = "specs/" + to_rlocation_path(ctx, file) + ".js"
         wrapper = ctx.actions.declare_file(ctx.label.name + ".generated/" + destination)
         helper = "../" * (len(destination.split("/")) - 1) + "runfiles.mjs"
         wrappers.append({
             "input": file.path,
+            "sourceMap": file.path + ".map" if file.path + ".map" in maps else None,
             "output": wrapper.path,
             "destination": bundle.path + "/" + destination,
             "helper": helper,
@@ -73,7 +76,7 @@ def _inputs_impl(ctx):
     ctx.actions.run(
         executable = ctx.executable._wrapper_tool,
         arguments = [manifest.path],
-        inputs = depset([manifest] + tests + [file for file in runfiles.files.to_list() if file.path.endswith(".map")]),
+        inputs = depset([manifest] + tests + maps.values()),
         outputs = generated[:],
         env = {"BAZEL_BINDIR": ctx.bin_dir.path},
         mnemonic = "PlaywrightUiWrappers",
@@ -84,6 +87,7 @@ def _inputs_impl(ctx):
     destinations[to_repository_relative_path(package)] = "package.json"
     root_up = "/".join([".."] * (len(tests[0].path.split("/")) - 1 - len(_common_directory(tests)))) or "."
     substitutions = {
+        "%{resolver}": json.encode("./" + relative_file(ctx.file._resolver.path, bundle.path + "/runfiles.mjs")),
         "%{config}": json.encode(to_rlocation_path(ctx, config_files[0])),
         "%{playwright}": json.encode(runtime.test),
         "%{root_anchor}": json.encode(to_rlocation_path(ctx, tests[0])),
@@ -112,11 +116,19 @@ def _inputs_impl(ctx):
         replace_prefixes = destinations,
         hardlink = "off",
     )
+    runfiles = runfiles.merge_all([
+        ctx.runfiles(files = [ctx.file._resolver]),
+        ctx.attr._resolver[DefaultInfo].default_runfiles,
+    ])
     launcher = ctx.actions.declare_file(ctx.label.name + ".mjs")
     ctx.actions.expand_template(
         template = ctx.file._launcher_template,
         output = launcher,
-        substitutions = {"%{bundle}": json.encode(to_rlocation_path(ctx, bundle))},
+        substitutions = {
+            "%{bundle}": json.encode(to_rlocation_path(ctx, bundle)),
+            "%{resolver}": json.encode("./" + relative_file(ctx.file._resolver.path, launcher.path)),
+            "%{workspace}": json.encode(ctx.workspace_name),
+        },
     )
     dependencies = [target[DefaultInfo] for target in [ctx.attr.config, ctx.attr.playwright] + ctx.attr.data]
     bundle_runfiles = ctx.runfiles(
@@ -136,6 +148,7 @@ _inputs = rule(
         "playwright": attr.label(mandatory = True, providers = [PlaywrightInfo]),
         "data": attr.label_list(allow_files = True),
         "output_name": attr.string(mandatory = True),
+        "_resolver": attr.label(default = Label("//internal:ui_resolver"), allow_single_file = True),
         "_wrapper_tool": attr.label(default = Label("//internal:ui_wrapper_tool"), executable = True, cfg = "exec"),
         "_config_template": attr.label(default = Label("//internal:ui-config.mjs.tpl"), allow_single_file = True),
         "_runfiles_template": attr.label(default = Label("//internal:ui-runfiles.mjs.tpl"), allow_single_file = True),

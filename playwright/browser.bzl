@@ -4,7 +4,7 @@ load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("//internal:runtime_paths.bzl", "LINUX_LOADERS", "relative_path", "runtime_library_path")
 load(":assembly.bzl", "browser_directory")
-load(":defs.bzl", "BrowserRuntimeInfo", "PlaywrightInfo", "SystemRuntimeInfo")
+load(":defs.bzl", "BrowserRuntimeInfo", "HostBrowsersInfo", "PlaywrightInfo", "SystemRuntimeInfo")
 load(":layout.bzl", "browser_input", "linux_layout")
 
 def _chromium(ctx):
@@ -203,7 +203,10 @@ def _browsers_path_impl(ctx):
             symlinks[paths.join(prefix, "chromium")] = chromium
         runfiles = runfiles.merge(ctx.runfiles(files = [shell]))
     runfiles = runfiles.merge(ctx.runfiles(symlinks = symlinks))
-    return [DefaultInfo(files = runfiles.files, runfiles = runfiles)]
+    return [
+        DefaultInfo(files = runfiles.files, runfiles = runfiles),
+        HostBrowsersInfo(path = paths.join(ctx.workspace_name, prefix)),
+    ]
 
 playwright_browsers_path = rule(
     implementation = _browsers_path_impl,

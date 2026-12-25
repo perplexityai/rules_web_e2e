@@ -59,7 +59,19 @@ Before host tests run, setup check launches each project's selected Chromium, va
 This also rejects stale binaries placed into newer revision's cache directory.
 Do not use `0` for `PLAYWRIGHT_BROWSERS_PATH`; rules need explicit provisioned directory.
 
-Bazel tests inherit absolute `PLAYWRIGHT_BROWSERS_PATH` automatically.
+For a Bazel-managed cache, prefer `host_browsers = ":browsers"`.
+The test and snapshot runner use the declared cache without consulting the shell for its path.
+To select among installations, pass a `label_flag` as `host_browsers`:
+
+```starlark
+label_flag(
+    name = "host_cache",
+    build_setting_default = ":browsers",
+)
+```
+
+With `host_browsers = ":host_cache"` in package `//app`, use `--//app:host_cache=//app:alternate_browsers` to select another cache.
+Omit `host_browsers` to keep inheriting absolute `PLAYWRIGHT_BROWSERS_PATH` automatically.
 Alternatively, declare browser artifacts in `data` and supply runfiles-relative path in target `env`.
 Runner resolves that path against its original runfiles working directory before it resets fixture HOME/cache directories.
 Browser files must include Chromium/headless shell and any FFmpeg binary required by suite.
@@ -132,7 +144,7 @@ Defaults: `chrome-headless-shell` and `ffmpeg-linux` (Linux) or `ffmpeg-mac` (ma
 Paths relative.
 No dot segments.
 No directory scan.
-Pass this target in test `data` and set `PLAYWRIGHT_BROWSERS_PATH = "$(rootpath :browsers)"` as before.
+Use `host_browsers = ":browsers"` instead of listing the installation in `data` and setting its path in `env`.
 
 ## Run the headless shell from a declared runtime
 
@@ -153,7 +165,8 @@ playwright_browsers_path(
 )
 ```
 
-Pass it in test `data` and set `PLAYWRIGHT_BROWSERS_PATH` to `<package>/browsers`.
+Pass `host_browsers = ":browsers"` to the host test.
+This virtual cache requires a runfiles tree because its entries point to separate artifacts.
 The launcher uses the worker-first library path of native runtime tests, so the host glibc must be at least the preset's.
 An optional `chromium` directory (`chromium-<revision>`) gets the same launcher at `chromium_path`, running the real binary from its own directory on the runtime's libraries.
 It requires `linux_chromium_runtime(full_chromium = True)`, whose preset adds the libraries the headless shell does not load.

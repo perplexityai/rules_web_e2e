@@ -106,21 +106,12 @@ def _remote_impl(ctx):
         return _native_test(ctx, root, descriptor, runfiles, job)
     executable = ctx.actions.declare_file(ctx.label.name)
     bash_runfiles = ctx.attr._bash_runfiles[DefaultInfo].default_runfiles
-    library_files = depset(
-        [link.target_file for link in bash_runfiles.root_symlinks.to_list()],
-        transitive = [bash_runfiles.files],
-    ).to_list()
-    library = [file for file in library_files if file.basename == "runfiles.bash"][0]
     toybox = ctx.file._runfiles_tools
     ctx.actions.expand_template(
         template = ctx.file._capture_launcher,
         output = executable,
         substitutions = {
-            "%{runfiles_commands}": "\n".join([
-                '%s() { "$execroot/%s" %s "$@"; }' % (command, toybox.path, command)
-                for command in ["cut", "grep", "sed", "tr", "uname"]
-            ]),
-            "%{runfiles_library}": library.path,
+            "%{lookup_runfile}": to_rlocation_path(ctx, toybox),
             "%{runtime}": to_rlocation_path(ctx, root),
             "%{bootstrap}": to_rlocation_path(ctx, ctx.file._bootstrap),
             "%{job}": to_rlocation_path(ctx, job),
@@ -129,7 +120,7 @@ def _remote_impl(ctx):
         },
         is_executable = True,
     )
-    return [DefaultInfo(executable = executable, runfiles = runfiles.merge(bash_runfiles).merge(ctx.runfiles(files = [job, toybox] + library_files)))]
+    return [DefaultInfo(executable = executable, runfiles = runfiles.merge(bash_runfiles).merge(ctx.runfiles(files = [job, toybox])))]
 
 def _artifact_impl(ctx):
     output = ctx.actions.declare_directory(ctx.label.name + ".results")
@@ -143,8 +134,6 @@ def _artifact_impl(ctx):
     requirements.update({tag: "1" for tag in ctx.attr.tags if tag in ["no-cache", "no-remote-cache", "no-remote-cache-upload"]})
     ctx.actions.run(
         executable = launcher.files_to_run,
-        # Preserve declared execpaths used by expanded env/args, not only rlocations.
-        inputs = launcher.default_runfiles.files,
         arguments = [output.path],
         outputs = [output],
         env = {
@@ -270,7 +259,7 @@ def remote_browser_test(name, browser, env, args, tags, timeout, data, target_pl
         execution = execution,
         local_tools = local_tools,
         exec_properties = execution_properties,
-        tags = ["manual"],
+        tags = [tag for tag in tags if tag == "manual"],
     )
     _artifact(
         name = action,

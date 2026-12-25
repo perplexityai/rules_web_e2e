@@ -12,7 +12,7 @@ const context: ServerContext = {
 const host = process.env.VRT_HOST_EXECUTION === '1';
 const server = process.env.VRT_SHELL
   ? await serveDirectory(process.env.VRT_SHELL, process.env.VRT_SHELL_ENTRY, host, {
-      cacheSvg: !host && process.env.VRT_MODE === 'visual',
+      immutable: process.env.VRT_CACHE_STATIC === '1',
     })
   : await (async () => {
       const { default: start } = (await import(

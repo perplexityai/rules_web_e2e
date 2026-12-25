@@ -46,33 +46,18 @@ function serverFixture(t: TestContext) {
   return { root, start };
 }
 
-for (const [mode, host, expectedSvgCacheControl] of [
-  ['visual', '0', 'private, max-age=3600'],
-  ['visual', '1', 'no-store'],
-  ['visual-spec', '0', 'no-store'],
-  ['component', '0', 'no-store'],
+for (const [cache, expected] of [
+  ['0', 'no-store'],
+  ['1', 'private, max-age=31536000, immutable'],
 ] as const) {
-  test(
-    `${mode} shell (host=${host}) caches only isolated gallery SVGs`,
-    { timeout: fixtureTimeoutMs },
-    async (t) => {
-      const { root, start } = serverFixture(t);
-      for (const file of ['index.html', 'bundle.js', 'icons.svg', 'photo.png']) {
-        fs.writeFileSync(path.join(root, file), '');
-      }
-      const { waitForUrl } = start({ VRT_SHELL: root, VRT_MODE: mode, VRT_HOST_EXECUTION: host });
-      const url = await waitForUrl();
-      async function cacheControl(file: string) {
-        const response = await fetch(new URL(file, url));
-        assert.equal(response.status, 200);
-        return response.headers.get('cache-control');
-      }
-      assert.equal(await cacheControl('icons.svg'), expectedSvgCacheControl);
-      assert.equal(await cacheControl('photo.png'), 'no-store');
-      assert.equal(await cacheControl('bundle.js'), 'no-store');
-      assert.equal(await cacheControl('index.html'), 'no-store');
-    },
-  );
+  test(`serves the shell with ${expected}`, { timeout: fixtureTimeoutMs }, async (t) => {
+    const { root, start } = serverFixture(t);
+    fs.writeFileSync(path.join(root, 'index.html'), 'shell');
+    const { waitForUrl } = start({ VRT_SHELL: root, VRT_CACHE_STATIC: cache });
+    const response = await fetch(await waitForUrl());
+    assert.equal(await response.text(), 'shell');
+    assert.equal(response.headers.get('cache-control'), expected);
+  });
 }
 
 for (const invalid of [false, true]) {

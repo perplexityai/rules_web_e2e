@@ -36,7 +36,17 @@ def _tools_impl(ctx):
         "}; export -f pgrep",
     ]) + "\n")
     files = depset([ctx.executable.toybox, ctx.executable.file, ctx.executable.zip, ctx.file.magic, setup])
-    return [DefaultInfo(files = files, runfiles = ctx.runfiles(transitive_files = files)), TestToolsInfo(shell_setup = setup)]
+    runfiles = ctx.runfiles(transitive_files = files)
+    return [
+        DefaultInfo(files = files, runfiles = runfiles),
+        TestToolsInfo(shell_setup = setup),
+        platform_common.ToolchainInfo(
+            arch = ctx.attr.target_arch,
+            shell_setup = setup,
+            files = files,
+            runfiles = runfiles,
+        ),
+    ]
 
 test_tools = rule(
     implementation = _tools_impl,
@@ -52,7 +62,15 @@ test_tools = rule(
 # Bash runfiles needs a few Unix commands even before it can locate user files.
 # Keep capture bootstrap independent of the larger native-test tool bundle.
 def _runfiles_tools_impl(ctx):
-    return [DefaultInfo(files = depset([ctx.executable.toybox]))]
+    files = depset([ctx.executable.toybox])
+    return [
+        DefaultInfo(files = files),
+        platform_common.ToolchainInfo(
+            arch = ctx.attr.target_arch,
+            toybox = ctx.executable.toybox,
+            files = files,
+        ),
+    ]
 
 runfiles_tools = rule(
     implementation = _runfiles_tools_impl,

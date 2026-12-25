@@ -5,6 +5,8 @@ load("//internal:runtime_paths.bzl", "LINUX_LOADERS", "relative_path")
 
 PlaywrightInfo = provider(fields = ["test", "core", "core_file", "version"])
 
+HostBrowsersInfo = provider(fields = {"path": "Runfiles prefix of a Playwright browser cache assembled from links."})
+
 BrowserRuntimeInfo = provider(fields = {
     "descriptor": "Runfiles-relative runtime layout.",
     "root_file": "Declared runtime directory.",

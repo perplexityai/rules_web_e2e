@@ -28,11 +28,21 @@ async function main() {
       path.join(browserTempRoot(fs.realpathSync(process.env.TEST_TMPDIR || os.tmpdir())), 'vrt-'),
     ),
   );
+  let failure: { error: unknown } | undefined;
   try {
     await run(temp);
-  } finally {
-    removeScratch(temp);
+  } catch (error) {
+    failure = { error };
   }
+  try {
+    removeScratch(temp);
+  } catch (cleanupError) {
+    if (!failure && !process.exitCode) throw cleanupError;
+    // The run's failure or exit status is the actionable result; report
+    // cleanup without replacing it.
+    console.error('VRT scratch cleanup also failed:', cleanupError);
+  }
+  if (failure) throw failure.error;
 }
 
 async function run(temp: string) {
@@ -120,7 +130,10 @@ async function run(temp: string) {
   const hostEnv =
     declaredBrowser || processOwned
       ? {}
-      : hostBrowserEnvironment(process.env.PLAYWRIGHT_BROWSERS_PATH);
+      : hostBrowserEnvironment(
+          fileEnvironment.PLAYWRIGHT_BROWSERS_PATH,
+          process.env.PLAYWRIGHT_BROWSERS_PATH,
+        );
   // The rules_js wrapper loads the fs patches into Playwright and its workers.
   const node = declaredBrowser?.node || required('JS_BINARY__NODE_WRAPPER');
   const testRoot = processOwned ? path.join(inputs, workspace) : path.dirname(descriptorPath);

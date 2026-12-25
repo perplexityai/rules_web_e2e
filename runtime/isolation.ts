@@ -9,7 +9,8 @@ export function browserTempRoot(requested: string, platform = process.platform):
 /** Remove private scratch space without following links into declared inputs. */
 export function removeScratch(directory: string): void {
   const mode = fs.statSync(directory).mode;
-  if ((mode & 0o300) !== 0o300) fs.chmodSync(directory, mode | 0o300);
+  // Listing needs the read bit; unlinking entries needs write and search.
+  if ((mode & 0o700) !== 0o700) fs.chmodSync(directory, mode | 0o700);
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const child = path.join(directory, entry.name);
     if (entry.isDirectory()) removeScratch(child);

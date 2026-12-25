@@ -7,6 +7,6 @@ def component_browser_test(name, **kwargs):
     for key in ["visual", "component", "process_owned", "baselines", "baseline_dir"]:
         if key in kwargs:
             fail("%s is not a component browser option" % key)
-    browser_test(name = name, component = True, **kwargs)
+    browser_test(name = name, mode = "component", **kwargs)
 
 browser_shell = _browser_shell

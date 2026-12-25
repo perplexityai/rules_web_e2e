@@ -1,4 +1,4 @@
-load("@aspect_rules_js//js:defs.bzl", "js_binary")
+load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_library")
 load(":remote.bzl", "linux_platform")
 
 exports_files([
@@ -38,6 +38,12 @@ linux_platform(
 exports_files(
     ["matching-config.ts"],
     visibility = ["//visibility:private"],
+)
+
+js_library(
+    name = "ui_resolver",
+    srcs = ["ui-resolver.mjs"],
+    deps = ["//:node_modules/@bazel/runfiles"],
 )
 
 js_binary(

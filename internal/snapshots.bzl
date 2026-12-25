@@ -35,7 +35,7 @@ _capture = rule(
 )
 
 def snapshot_update(name, snapshot_dir, common, args, tags, snapshots = []):
-    js_binary(name = name + "_snapshot_runner", patch_node_fs = False, tags = ["manual"], **common)
+    js_binary(name = name + "_snapshot_runner", patch_node_fs = False, **common)
     capture = name + "_snapshot_capture"
     _capture(name = capture, runner = ":" + name + "_snapshot_runner", args = args, tags = ["manual"])
     captured = name + "_captured_snapshots"

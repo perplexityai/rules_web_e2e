@@ -3,9 +3,11 @@ import path from 'node:path';
 
 /** Preserve an explicitly provisioned cache across the clean fixture environment. */
 export function hostBrowserEnvironment(
-  directory: string | undefined,
+  declared: string | undefined,
+  inherited: string | undefined,
   root = process.cwd(),
 ): NodeJS.ProcessEnv {
+  const directory = declared ?? inherited;
   const resolved = directory && directory !== '0' ? path.resolve(root, directory) : undefined;
   if (!resolved || !fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory())
     throw new Error(

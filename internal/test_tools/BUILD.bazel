@@ -101,3 +101,45 @@ config_setting(
         "arm64",
     ]
 ]
+
+toolchain_type(
+    name = "test_tools_toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+toolchain_type(
+    name = "runfiles_tools_toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+[
+    toolchain(
+        name = "test_tools_linux_" + cpu,
+        exec_compatible_with = [
+            "@platforms//os:linux",
+            "@platforms//cpu:" + cpu,
+        ],
+        toolchain = target,
+        toolchain_type = ":test_tools_toolchain_type",
+    )
+    for cpu, target in [
+        ("x86_64", ":tools"),
+        ("arm64", ":tools_arm64"),
+    ]
+]
+
+[
+    toolchain(
+        name = "runfiles_tools_linux_" + cpu,
+        exec_compatible_with = [
+            "@platforms//os:linux",
+            "@platforms//cpu:" + cpu,
+        ],
+        toolchain = target,
+        toolchain_type = ":runfiles_tools_toolchain_type",
+    )
+    for cpu, target in [
+        ("x86_64", ":runfiles_tools"),
+        ("arm64", ":runfiles_tools_arm64"),
+    ]
+]

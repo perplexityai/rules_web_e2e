@@ -12,20 +12,4 @@ test('declared comparison policies use the same defaults and validation as compi
     const { default: matching } = await import(`./${name}.mjs`);
     assert.deepEqual(screenshotMatching(matching), expected);
   }
-  for (const name of [
-    'matching_empty',
-    'matching_nonfinite',
-    'matching_null',
-    'matching_out_of_range',
-    'matching_fractional_count',
-    'matching_conflicting_budgets',
-  ]) {
-    await assert.rejects(
-      async () => {
-        const { default: matching } = await import(`./${name}.mjs`);
-        screenshotMatching(matching);
-      },
-      { message: /JSON|VRT matching option|Choose maxDiffPixels/ },
-    );
-  }
 });

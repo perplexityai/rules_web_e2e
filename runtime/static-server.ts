@@ -6,7 +6,6 @@ import { pipeline } from 'node:stream/promises';
 
 import type { RunningServer } from './server-types.js';
 
-const SVG_MIME_TYPE = 'image/svg+xml';
 const MIME_TYPES = new Map<string, string>([
   ['aac', 'audio/aac'],
   ['avif', 'image/avif'],
@@ -35,7 +34,7 @@ const MIME_TYPES = new Map<string, string>([
   ['otf', 'font/otf'],
   ['pdf', 'application/pdf'],
   ['png', 'image/png'],
-  ['svg', SVG_MIME_TYPE],
+  ['svg', 'image/svg+xml'],
   ['ttf', 'font/ttf'],
   ['txt', 'text/plain'],
   ['vtt', 'text/vtt'],
@@ -58,7 +57,8 @@ function lookupMimeType(filePath: string): string | undefined {
 export interface ServeDirectoryOptions {
   /** Serve the entry point for extensionless HTML navigations that match no file. */
   spa?: boolean;
-  cacheSvg?: boolean;
+  /** Allow private caching when files cannot change during the browser session. */
+  immutable?: boolean;
 }
 
 /** Serve only a built asset directory; never resolve source imports or compile code. */
@@ -66,7 +66,7 @@ export async function serveDirectory(
   directory: string,
   entryPoint = 'index.html',
   host = false,
-  { spa = false, cacheSvg = false }: ServeDirectoryOptions = {},
+  { spa = false, immutable = false }: ServeDirectoryOptions = {},
 ): Promise<RunningServer> {
   const root = await fs.realpath(directory);
   const resolve = async (relative: string) => {
@@ -108,8 +108,8 @@ export async function serveDirectory(
         const type = lookupMimeType(file) || 'application/octet-stream';
         response.writeHead(200, {
           'content-type': type.startsWith('text/') ? `${type}; charset=utf-8` : type,
-          'cache-control':
-            cacheSvg && type === SVG_MIME_TYPE ? 'private, max-age=3600' : 'no-store',
+          // An HTML fallback must not satisfy a later data request for the same route.
+          'cache-control': immutable && found ? 'private, max-age=31536000, immutable' : 'no-store',
           'x-content-type-options': 'nosniff',
         });
         if (request.method === 'HEAD') response.end();

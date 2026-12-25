@@ -61,6 +61,7 @@ Custom execution platforms that carry workspace-specific `exec_properties` or li
 | `config`                                  | Generated defaults               | One compiled `.js`/`.mjs` Playwright config                                                                                    |
 | `playwright`                              | Rules' pinned 1.63.0             | `playwright_runtime` using the same packages as specs/config                                                                   |
 | `browser`                                 | `None`                           | `BrowserRuntimeInfo` target; selects declared Linux execution                                                                  |
+| `host_browsers`                           | `None`                           | Host cache directory or `playwright_browsers_path` runfiles tree; see [host browsers](host-browsers.md)                        |
 | `execution`                               | `"actiond"`                      | `"actiond"`, `"rbe"`, or `"local"`                                                                                             |
 | `target_arch`                             | `"x64"`                          | `"x64"` or `"arm64"`; actiond ARM64 supports VRT, local/rbe ARM64 supports all declared-browser suites                         |
 | `target_platform`                         | Linux platform for `target_arch` | Fixture/input platform; must match runtime OS/CPU and native ABI                                                               |
@@ -76,10 +77,14 @@ Custom execution platforms that carry workspace-specific `exec_properties` or li
 | `execution_timeout_seconds`               | `180`                            | Capture/standalone invocation deadline; native tests use Bazel's deadline                                                      |
 | `network_origins` / `network_origins_env` | `[]` / `[]`                      | Legacy attributes; nonempty values rejected in every mode                                                                      |
 
+`visual_test` requires at least one compiled spec; empty `tests` does not select gallery capture.
+Use `component_visual_test` for gallery capture.
+
 Choose one of `server`, `shell`, `base_url`, or `base_url_env`, or use config-only `use.baseURL` with optional `webServer`.
 Process-owned tests need none of these; their config is optional.
 Declare imports, package markers, executable permissions, and fixture dependencies.
 `$(rootpath ...)` expands in explicit environment values, including JSON.
+Capture actions stage inputs in the runfiles tree rather than at raw execroot paths, so use `$(rootpath ...)` (not `$(execpath ...)`) in capture `env` and `args`.
 `VRT_*` environment names are reserved.
 
 Host tests use normal Bazel caching and caller execution constraints.
@@ -269,7 +274,11 @@ Load `playwright_browser_installation` from `@rules_web_e2e//playwright:browser.
 | `ffmpeg_path`         | Platform helper name      | `ffmpeg-linux` or `ffmpeg-mac`; override for nested input |
 
 Supports Linux x64 and macOS x64/ARM64.
-Pass it in test `data` and set `PLAYWRIGHT_BROWSERS_PATH` to its runfiles path.
+Pass `host_browsers = ":browsers"` to declare the cache for both host tests and snapshot updates.
+A single directory artifact or a `playwright_browsers_path` target is supported.
+The latter is a virtual prefix of runfiles links and requires a runfiles tree, not just a manifest.
+Do not combine `host_browsers` with `browser` or with `PLAYWRIGHT_BROWSERS_PATH` in `env` or `env_inherit`.
+Omit the label to retain the previous path-based behavior.
 Tests never download browsers.
 
 ### Worker launcher
@@ -306,7 +315,9 @@ Helpers require runner environment; ordinary targets do not call them directly.
 `matching` accepts a compiled default `VisualMatching` export or numeric-string Starlark dictionary, e.g. `{"threshold": "0.1", "maxDiffPixels": "0"}`.
 Threshold/ratio must be finite 0–1; count a nonnegative integer.
 Choose count or ratio, not both.
-Unknown options fail.
+Dictionary values must be JSON numeric literals encoded as strings.
+Bazel rejects invalid literals, unknown options, and conflicting budgets during analysis.
+Compiled modules are validated at runtime.
 Default threshold 0.1, ratio 0.
 
 ### Optional Playwright configuration
@@ -361,16 +372,19 @@ Duplicate IDs/names fail.
 
 Import from `@rules-web-e2e/vrt/server`:
 
-| Export                                                              | Contract                                                                                                                                                                                        |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ServerContext`                                                     | `root` (target package), `inputs` (runfiles tree), private `cache`, `host` (`127.0.0.1`)                                                                                                        |
-| `RunningServer`                                                     | Ready HTTP `url` with explicit port; `close(): void \| Promise<void>`                                                                                                                           |
-| `ServerAdapter`                                                     | `(context) => RunningServer \| Promise<RunningServer>`; compiled default export                                                                                                                 |
-| `serveDirectory(directory, entryPoint?, host?, {spa?, cacheSvg?}?)` | `Promise<RunningServer>`; defaults `index.html`, `host = false`; host mode permits declared sandbox links; `spa` serves the entry point for extensionless `text/html` requests matching no file |
+| Export                                                               | Contract                                                                                                                                                                                        |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ServerContext`                                                      | `root` (target package), `inputs` (runfiles tree), private `cache`, `host` (`127.0.0.1`)                                                                                                        |
+| `RunningServer`                                                      | Ready HTTP `url` with explicit port; `close(): void \| Promise<void>`                                                                                                                           |
+| `ServerAdapter`                                                      | `(context) => RunningServer \| Promise<RunningServer>`; compiled default export                                                                                                                 |
+| `serveDirectory(directory, entryPoint?, host?, {spa?, immutable?}?)` | `Promise<RunningServer>`; defaults `index.html`, `host = false`; host mode permits declared sandbox links; `spa` serves the entry point for extensionless `text/html` requests matching no file |
 
 Files default to `no-store`.
-Enable `cacheSvg` only for immutable builds: it lets the browser privately cache SVGs for one hour.
-The runner enables it only for isolated visual galleries.
+Set `immutable: true` only when files cannot change for the lifetime of the browser cache.
+Direct file responses then get `Cache-Control: private, max-age=31536000, immutable`.
+SPA fallbacks always use `no-store` so a later data request for the same URL still returns 404.
+Bazel enables this for built shells with a declared browser and an isolated execution environment.
+Host browser tests and `host_vrt = True` keep `no-store`.
 
 Adapters own readiness and cleanup, including partial startup failures.
 Runner cleans private scratch state, retaining reports and failure artifacts.

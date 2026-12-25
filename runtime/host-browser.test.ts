@@ -12,19 +12,22 @@ test('host browser cache survives fixture isolation without implicit downloads',
   try {
     const cache = path.join(temp, 'browsers');
     fs.mkdirSync(cache);
-    const env = { ...testEnvironment({}, [], temp), ...hostBrowserEnvironment(cache) };
+    const missing = path.join(temp, 'missing');
+    const env = { ...testEnvironment({}, [], temp), ...hostBrowserEnvironment(cache, missing) };
+    assert.throws(() => hostBrowserEnvironment(missing, cache), /Install Chromium/);
     assert.equal(env.PLAYWRIGHT_BROWSERS_PATH, cache);
     assert.equal(env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD, '1');
-    // AGI supplies $(rootpath @playwright//:chromium)/../ from declared data.
+    // Legacy callers can pass a relative path from a runfile to its parent.
     fs.mkdirSync(path.join(cache, 'chromium-1243'));
     assert.equal(
-      hostBrowserEnvironment('browsers/chromium-1243/../', temp).PLAYWRIGHT_BROWSERS_PATH,
+      hostBrowserEnvironment(undefined, 'browsers/chromium-1243/../', temp)
+        .PLAYWRIGHT_BROWSERS_PATH,
       cache,
     );
     const file = path.join(temp, 'file');
     fs.writeFileSync(file, '');
     for (const value of [undefined, '', '0', 'relative/path', path.join(temp, 'missing'), file])
-      assert.throws(() => hostBrowserEnvironment(value), /Install Chromium/);
+      assert.throws(() => hostBrowserEnvironment(undefined, value), /Install Chromium/);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }

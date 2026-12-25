@@ -8,25 +8,28 @@ case "$OSTYPE:$HOSTTYPE:%{arch}" in
   linux*:x86_64:x64|linux*:aarch64:arm64) ;;
   *) echo 'Local browser execution requires a matching Linux %{arch} host; use actiond for VM execution.' >&2; exit 1 ;;
 esac
-if [[ -n "${TEST_SRCDIR:-}" ]]; then
-  lookup="$TEST_SRCDIR/%{lookup_runfile}"
-  library="$TEST_SRCDIR/%{library_runfile}"
-  RUNFILES_DIR=$TEST_SRCDIR
-else
-  lookup="$PWD/%{lookup_execpath}"
-  library='%{library_execpath}'
+if [[ -z "${RUNFILES_DIR:-}" ]]; then
+  if [[ -n "${TEST_SRCDIR:-}" && -d "$TEST_SRCDIR" ]]; then
+    RUNFILES_DIR="$TEST_SRCDIR"
+  elif [[ -d "$0.runfiles" ]]; then
+    RUNFILES_DIR="$0.runfiles"
+  fi
 fi
+[[ -n "${RUNFILES_DIR:-}" && -d "$RUNFILES_DIR" ]] || {
+  echo 'Local browser execution requires directory runfiles' >&2; exit 1;
+}
+runfiles=$(cd "$RUNFILES_DIR" && pwd -P)
+export RUNFILES_DIR="$runfiles"
+lookup="$runfiles/%{lookup_runfile}"
 cut() { "$lookup" cut "$@"; }
 grep() { "$lookup" grep "$@"; }
 sed() { "$lookup" sed "$@"; }
 tr() { "$lookup" tr "$@"; }
 uname() { "$lookup" uname "$@"; }
-source "$library"
+RULES_SHELL_RUNFILES_USE_AWK=0
+unset AWK
+source "$runfiles/bazel_tools/tools/bash/runfiles/runfiles.bash"
 runfiles_export_envvars
-[[ -n "${RUNFILES_DIR:-}" && -d "$RUNFILES_DIR" ]] || {
-  echo 'Local browser execution requires directory runfiles' >&2; exit 1;
-}
-runfiles=$(cd "$RUNFILES_DIR" && pwd -P)
 bwrap=$(rlocation '%{bwrap}' '')
 if ! "$bwrap" --unshare-all --uid 1000 --gid 1000 --die-with-parent --ro-bind "$lookup" /toybox /toybox true; then
   echo 'Local browser execution needs unprivileged user, mount, PID, and network namespaces. Check kernel/AppArmor policy; see docs/local-linux.md. No host fallback is used.' >&2

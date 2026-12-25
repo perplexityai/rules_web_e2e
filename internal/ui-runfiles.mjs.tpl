@@ -2,13 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {createRequire} from 'node:module'
 import {pathToFileURL} from 'node:url'
+import {resolveRunfile} from %{resolver}
 
-const root = process.env.RUNFILES_DIR || process.env.JS_BINARY__RUNFILES
-if (!root) throw new Error('Playwright UI requires Bazel runfiles')
-
-export function resolveRunfile(relative) {
-  return path.join(root, relative)
-}
+export {resolveRunfile}
 
 const testPackage = path.dirname(fs.realpathSync(path.join(resolveRunfile(%{playwright}), 'package.json')))
 export const playwrightCli = path.join(testPackage, 'cli.js')

@@ -45,6 +45,24 @@ test('cleanup removes staged read-only directories without following links', (t)
   assert.equal(fs.readFileSync(external, 'utf8'), 'keep');
 });
 
+test('cleanup removes directories left without their read bit', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vrt-cleanup-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const temp = path.join(root, 'temp');
+  for (const mode of [0o000, 0o300]) {
+    const locked = path.join(temp, `locked-${mode.toString(8)}`);
+    fs.mkdirSync(path.join(locked, 'nested'), { recursive: true });
+    fs.writeFileSync(path.join(locked, 'nested', 'entry'), '');
+    fs.chmodSync(locked, mode);
+    // Root bypasses the read bit, which would make this case pass vacuously.
+    assert.throws(() => fs.readdirSync(locked), { code: 'EACCES' });
+  }
+
+  removeScratch(temp);
+
+  assert.equal(fs.existsSync(temp), false);
+});
+
 test('browser temp root stays below Chromium socket path limits', () => {
   assert.equal(browserTempRoot('/short/tmp', 'linux'), '/short/tmp');
   assert.equal(browserTempRoot('/deep/bazel/workspace/' + 'nested/'.repeat(8), 'linux'), '/tmp');

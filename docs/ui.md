@@ -40,6 +40,7 @@ No session-time config generation, temporary spec copies, or workspace package-m
 The UI watches only the bundle's spec directory.
 It cannot recursively watch neighboring Bazel outputs and runfiles, which exhausted macOS file descriptors and caused `spawn EBADF` when workers started.
 Specs execute at their original compiled locations, retaining relative imports, source maps, and debugger inputs.
+For source filters, emit inline source maps or declare the adjacent `<spec>.js.map` files in the compiled suite's runfiles.
 
 Test artifacts use the caller's configured output directory or default to `test-results/<package>/<target>` under the workspace.
 Bazel tests use their output/temp directory instead.

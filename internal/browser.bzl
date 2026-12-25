@@ -4,7 +4,7 @@ load("@aspect_rules_js//js:defs.bzl", "js_library", "js_test")
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory_bin_action")
 load("@bazel_lib//lib:paths.bzl", "to_repository_relative_path", "to_rlocation_path")
 load("//playwright:assembly.bzl", "browser_directory")
-load("//playwright:defs.bzl", "BrowserRuntimeInfo", "PlaywrightInfo")
+load("//playwright:defs.bzl", "BrowserRuntimeInfo", "HostBrowsersInfo", "PlaywrightInfo")
 load(":matching.bzl", "matching_config")
 load(":remote.bzl", "remote_browser_test")
 load(":runtime_inputs.bzl", "compiled_runtime_runfiles")
@@ -40,7 +40,23 @@ def _compiled(ctx, target, label):
         fail(label + " must supply one compiled JavaScript module")
     return to_rlocation_path(ctx, files[0])
 
+def _host_browser_path(ctx):
+    target = ctx.attr.host_browsers
+    if not target:
+        return None
+    if ctx.attr.browser:
+        fail("host_browsers cannot be combined with browser")
+    if ctx.attr.browser_path_env:
+        fail("host_browsers cannot be combined with PLAYWRIGHT_BROWSERS_PATH in env or env_inherit")
+    if HostBrowsersInfo in target:
+        return target[HostBrowsersInfo].path
+    files = ctx.files.host_browsers
+    if len(files) != 1 or not files[0].is_directory:
+        fail("host_browsers must provide a single directory or playwright_browsers_path")
+    return to_rlocation_path(ctx, files[0])
+
 def _inputs_impl(ctx):
+    host_browser_path = _host_browser_path(ctx)
     tests = [f for f in ctx.files.tests if f.basename.endswith(".spec.js")]
     if ctx.attr.mode == "component":
         tests = [f for f in tests if f.basename.endswith(".browser.spec.js")]
@@ -91,12 +107,15 @@ def _inputs_impl(ctx):
         "VRT_CUSTOM_SERVER": _compiled(ctx, ctx.attr.server, "server"),
         "VRT_SHELL": shell.directory if shell else None,
         "VRT_VISUAL_CATALOG": to_rlocation_path(ctx, ctx.file.capture_manifest) if ctx.file.capture_manifest else None,
-        "PLAYWRIGHT_BROWSERS_PATH": to_rlocation_path(ctx, browser_cache) if browser_cache else None,
+        "PLAYWRIGHT_BROWSERS_PATH": to_rlocation_path(ctx, browser_cache) if browser_cache else host_browser_path,
     }
     result = ctx.actions.declare_file(ctx.label.name + ".json")
     ctx.actions.write(result, json.encode({
         "fileEnvironment": {name: value for name, value in file_environment.items() if value != None},
-        "environment": {"VRT_SHELL_ENTRY": shell.entry_point} if shell else {},
+        "environment": {
+            "VRT_SHELL_ENTRY": shell.entry_point,
+            "VRT_CACHE_STATIC": "1" if ctx.attr.cache_static else "0",
+        } if shell else {},
         "harness": to_rlocation_path(ctx, harness),
         "tests": [to_rlocation_path(ctx, f) for f in tests],
         "playwright": {
@@ -150,11 +169,14 @@ _inputs = rule(
         "matching": attr.label(allow_files = True),
         "server": attr.label(allow_files = True),
         "shell": attr.label(providers = [ShellInfo]),
+        "cache_static": attr.bool(),
         "playwright": attr.label(providers = [PlaywrightInfo]),
         "browser": attr.label(providers = [BrowserRuntimeInfo]),
         "sources": attr.label(),
-        "mode": attr.string(),
+        "mode": attr.string(mandatory = True, values = ["component", "e2e", "process", "visual", "visual-spec"]),
         "runtime_only": attr.bool(default = True),
+        "host_browsers": attr.label(),
+        "browser_path_env": attr.bool(),
         "_browser_files": attr.label(default = Label("//playwright:browser_files"), executable = True, cfg = "exec"),
         "_capture_template": attr.label(default = Label("//runtime:capture_template"), allow_single_file = True),
         "_harness_templates": attr.label(default = Label("//runtime:harness_templates")),
@@ -163,6 +185,7 @@ _inputs = rule(
 
 def browser_test(
         name,
+        mode,
         tests = None,
         capture_manifest = None,
         server = None,
@@ -171,6 +194,7 @@ def browser_test(
         base_url_env = None,
         playwright = Label("//runtime:playwright"),
         browser = None,
+        host_browsers = None,
         target_platform = None,
         target_arch = "x64",
         worker_sha256 = None,
@@ -192,12 +216,12 @@ def browser_test(
         shard_count = 0,
         execution_timeout_seconds = 180,
         args = [],
-        visual = False,
-        component = False,
-        process_owned = False,
         exec_properties = {},
         runtime_only = True):
     """Internal common implementation; public wrappers select the test mode."""
+    visual = mode in ["visual", "visual-spec"]
+    component = mode == "component"
+    process_owned = mode == "process"
     if execution not in ["actiond", "local", "rbe"]:
         fail("execution must be actiond, local, or rbe")
     if execution in ["local", "rbe"] and (not browser or host_vrt or process_owned):
@@ -217,11 +241,9 @@ def browser_test(
         target_platform = Label("//internal:linux_" + ("amd64" if target_arch == "x64" else "arm64"))
     if any([key.startswith("VRT_") for key in env.keys() + env_inherit + network_origins_env]):
         fail("VRT_* environment names are reserved for the browser runtime")
-    if capture_manifest and (not visual or tests):
+    if capture_manifest and mode != "visual":
         fail("capture_manifest is only supported by component_visual_test")
-    if visual and component:
-        fail("Visual and component modes are separate targets")
-    if process_owned and (visual or component or browser or host_vrt or server or shell or base_url or base_url_env):
+    if process_owned and (browser or host_vrt or server or shell or base_url or base_url_env):
         fail("Process-owned tests use their own executables and config; browser, server, shell, and remote URL options are unsupported")
     if visual and not browser:
         fail("VRT requires browser = <caller-owned browser_runtime target>")
@@ -257,6 +279,8 @@ def browser_test(
             tags = tags,
         )
         matching = ":" + name + "_matching"
+    if host_browsers:
+        data = data + [host_browsers]
     js_library(name = name + "_sources", srcs = baselines + snapshots, data = data, copy_data_to_bin = not process_owned)
     _inputs(
         name = name + "_inputs",
@@ -264,12 +288,15 @@ def browser_test(
         capture_manifest = capture_manifest,
         server = server,
         shell = shell,
+        cache_static = bool(browser) and not host_vrt,
         playwright = playwright,
         browser = browser,
+        host_browsers = host_browsers,
+        browser_path_env = "PLAYWRIGHT_BROWSERS_PATH" in env or "PLAYWRIGHT_BROWSERS_PATH" in env_inherit,
         config = config,
         matching = matching,
         sources = ":" + name + "_sources",
-        mode = "process" if process_owned else "visual-spec" if visual and tests else "visual" if visual else "component" if component else "e2e",
+        mode = mode,
         runtime_only = runtime_only,
     )
     common = dict(
@@ -283,7 +310,7 @@ def browser_test(
             "VRT_DESCRIPTOR": "$(rlocationpath :%s_inputs)" % name,
             "VRT_BASE_URL": base_url or "",
             "VRT_BASE_URL_ENV": base_url_env or "",
-            "VRT_MODE": "process" if process_owned else "visual-spec" if visual and tests else "visual" if visual else "component" if component else "e2e",
+            "VRT_MODE": mode,
             "VRT_SNAPSHOT_RELATIVE": (native.package_name() + "/" if native.package_name() else "") + snapshot_dir if snapshot_dir else "",
             "VRT_BASELINE_RELATIVE": (native.package_name() + "/" if native.package_name() else "") + baseline_dir if visual else "",
             "VRT_ENV_NAMES": json.encode(env.keys() + env_inherit),
@@ -293,7 +320,7 @@ def browser_test(
     browser_env_inherit = [
         key
         for key in ["PLAYWRIGHT_BROWSERS_PATH"]
-        if not process_owned and key not in env and key not in env_inherit
+        if not process_owned and not host_browsers and key not in env and key not in env_inherit
     ]
     if browser:
         remote_browser_test(name, browser, common["env"], args, tags, timeout, data, target_platform, visual, target_arch, worker_sha256, host_vrt, execution, exec_properties, shard_count)

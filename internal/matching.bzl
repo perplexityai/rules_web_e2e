@@ -1,13 +1,26 @@
 """Generate an ESM comparison policy from declared Bazel options."""
 
 def _matching_config_impl(ctx):
-    for name in ctx.attr.options:
+    options = ctx.attr.options
+    for name, literal in options.items():
         if name not in ["threshold", "maxDiffPixels", "maxDiffPixelRatio"]:
             fail("Unknown VRT matching option: " + name)
+        value = json.decode(literal, None)
+        if type(value) == "int":
+            # Starlark integers are unbounded; JSON.parse uses doubles even for counts.
+            value = json.decode(str(value) + ".0", None)
+        if type(value) != "float" or value < 0 or value >= float("inf"):
+            fail("Invalid VRT matching option: %s must be a finite nonnegative JSON number" % name)
+        if name == "maxDiffPixels":
+            if value != int(value):
+                fail("maxDiffPixels must be an integer")
+        elif value > 1:
+            fail("%s must be between 0 and 1" % name)
+    if "maxDiffPixels" in options and "maxDiffPixelRatio" in options:
+        fail("Choose maxDiffPixels or maxDiffPixelRatio, not both")
     module = ctx.actions.declare_file(ctx.label.name + ".mjs")
 
-    # Starlark has no floats. Parse JSON numeric strings without evaluating code;
-    # the shared runtime validator enforces numeric types, ranges, and budgets.
+    # Preserve the original literals for the JavaScript JSON parser.
     ctx.actions.expand_template(
         template = ctx.file._template,
         output = module,

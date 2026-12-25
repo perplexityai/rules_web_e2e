@@ -41,22 +41,26 @@ test('serves a built shell and assets without exposing adjacent files or symlink
   await assert.rejects(serveDirectory(root, '../secret'), /within the asset directory/);
 });
 
-test('maps common web MIME types case-insensitively and falls back safely', async (t) => {
+test('serves immutable files with their MIME type or a binary fallback', async (t) => {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'mime-'));
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
   await fs.writeFile(path.join(temp, 'index.html'), '<p>ok</p>');
   await fs.writeFile(path.join(temp, 'styles.css'), 'body{}');
   await fs.writeFile(path.join(temp, 'icon.PNG'), 'png');
+  await fs.writeFile(path.join(temp, 'icons.svg'), '<svg/>');
+  await fs.writeFile(path.join(temp, 'app.js'), 'export {}');
   await fs.writeFile(path.join(temp, 'data.json'), '{}');
   await fs.writeFile(path.join(temp, 'font.woff2'), 'w');
   await fs.writeFile(path.join(temp, 'blob.unknownext'), 'raw');
   await fs.writeFile(path.join(temp, 'proto.toString'), 'raw');
-  const server = await serveDirectory(temp);
+  const server = await serveDirectory(temp, 'index.html', false, { immutable: true });
   t.after(() => server.close());
   for (const [file, expected] of [
     ['index.html', 'text/html; charset=utf-8'],
     ['styles.css', 'text/css; charset=utf-8'],
     ['icon.PNG', 'image/png'],
+    ['icons.svg', 'image/svg+xml'],
+    ['app.js', 'text/javascript; charset=utf-8'],
     ['data.json', 'application/json'],
     ['font.woff2', 'font/woff2'],
     ['blob.unknownext', 'application/octet-stream'],
@@ -65,6 +69,7 @@ test('maps common web MIME types case-insensitively and falls back safely', asyn
     const res = await fetch(new URL(file, server.url));
     assert.equal(res.status, 200, file);
     assert.equal(res.headers.get('content-type'), expected, file);
+    assert.equal(res.headers.get('cache-control'), 'private, max-age=31536000, immutable', file);
   }
 });
 
@@ -95,14 +100,16 @@ test('SPA mode serves the entry point only for extensionless HTML navigations', 
   const plain = await serveDirectory(root);
   t.after(() => plain.close());
   assert.equal((await fetch(new URL('settings/profile', plain.url), html)).status, 404);
-  const server = await serveDirectory(root, 'index.html', false, { spa: true });
+  const server = await serveDirectory(root, 'index.html', false, { spa: true, immutable: true });
   t.after(() => server.close());
-  for (const route of ['settings/profile?tab=1', 'assets'])
-    assert.equal(
-      await (await fetch(new URL(route, server.url), html)).text(),
-      '<main>App</main>',
-      route,
-    );
+  const direct = await fetch(new URL('index.html', server.url), html);
+  assert.equal(direct.headers.get('cache-control'), 'private, max-age=31536000, immutable');
+  assert.equal(await direct.text(), '<main>App</main>');
+  for (const route of ['settings/profile?tab=1', 'assets']) {
+    const fallback = await fetch(new URL(route, server.url), html);
+    assert.equal(fallback.headers.get('cache-control'), 'no-store', route);
+    assert.equal(await fallback.text(), '<main>App</main>', route);
+  }
   assert.equal(await (await fetch(new URL('assets/app.js', server.url), html)).text(), 'export {}');
   for (const [route, init] of [
     ['settings/profile', {}],

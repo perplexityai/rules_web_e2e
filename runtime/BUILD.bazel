@@ -277,15 +277,6 @@ MATCHING_FIXTURES = {
         "maxDiffPixelRatio": "1e-2",
     },
     "matching_count": {"maxDiffPixels": "5"},
-    "matching_empty": {"threshold": ""},
-    "matching_nonfinite": {"threshold": "1e999"},
-    "matching_null": {"threshold": "null"},
-    "matching_out_of_range": {"maxDiffPixelRatio": "1.1"},
-    "matching_fractional_count": {"maxDiffPixels": "0.5"},
-    "matching_conflicting_budgets": {
-        "maxDiffPixels": "1",
-        "maxDiffPixelRatio": "0.01",
-    },
 }
 
 [matching_config(

@@ -165,8 +165,8 @@ web_e2e_test(
     tests = ":compiled_specs",
     server = ":app_test_server",
     playwright = ":playwright",
-    data = [":browsers", ":mock_fixtures"],
-    env = {"PLAYWRIGHT_BROWSERS_PATH": "$(rootpath :browsers)"},
+    host_browsers = ":browsers",
+    data = [":mock_fixtures"],
 )
 ```
 

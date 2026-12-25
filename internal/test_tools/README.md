@@ -35,4 +35,4 @@ Actiond integration suite exercises actual Bazel test launcher, retries, cancell
 
 Capture launcher uses standard Bash runfiles library.
 Separate `runfiles_tools` bundle supplies only Toybox for library commands; capture does not need ZIP or libmagic.
-Bootstrap loads declared library and tools by action execpath, then uses `rlocation` for browser runtime, bootstrap module, and job descriptor.
+Bootstrap resolves the declared runfiles library (`bazel_tools/tools/bash/runfiles/runfiles.bash`) and `toybox` through `RUNFILES_DIR` (`TEST_SRCDIR` or `$0.runfiles`), then uses `rlocation` for browser runtime, bootstrap module, and job descriptor.
