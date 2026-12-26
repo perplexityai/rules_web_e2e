@@ -12,7 +12,8 @@ pnpm test:bcr
 
 Corresponding Bazel commands `bazelisk build //...` and `bazelisk test //...`.
 Run `bazelisk test //...` inside [`bcr_test/`](../bcr_test/) to test module as dependency.
-[GitHub Actions CI](../.github/workflows/ci.yaml) runs Bazel 9.2.0/8.6.0 module/BCR and host-browser checks on Linux/macOS, plus worker artifact smoke on macOS/Windows.
+[BuildBuddy Workflows](../buildbuddy.yaml) runs Bazel 9.2.0/8.6.0 module/BCR and host-browser checks on Linux.
+[GitHub Actions CI](../.github/workflows/ci.yaml) runs them on macOS, plus worker artifact smoke on macOS/Windows.
 [Local Linux browsers](../.github/workflows/local-linux.yaml) run namespace checks, and [KVM VRT](../.github/workflows/actiond-production.yaml) runs production VRT.
 Local overrides belong in `.bazelrc.user`.
 

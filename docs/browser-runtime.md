@@ -108,14 +108,20 @@ Absolute archive symlinks resolved within archive root, then links materialized 
 Missing link targets errors, so runtime packaging cannot silently borrow host files.
 Font configuration must use paths relative to its configuration file, rather than absolute system or build-machine paths.
 
-Execution uses pinned worker's glibc 2.39 and standard ELF interpreter paths.
-Runner executes declared Node/Chromium and caller programs unchanged; it does not repair executable layouts.
+Chromium runs under the runtime's `loader` with `library_dirs` as its library path, so no host library replaces a declared one: `execution = "local"` mounts the runtime as `/lib`, and every other execution starts Chromium through the loader explicitly.
+Outside local execution, `VRT_CHROMIUM_EXECUTABLE` names a launcher script that starts the declared executable this way, including the processes Chromium starts for itself; pass it to Playwright unchanged rather than running the executable directly.
+Outside local execution, `loader` must therefore name the glibc dynamic loader in `root` for Chromium's architecture.
+The runner checks only that it exists, is a regular file, is ELF, and has Chromium's ELF machine; if any check fails, the test fails before launch with an error naming the `browser_runtime` target and its `loader` attribute.
+These checks do not detect an ELF file of the right architecture that is not a loader, such as `bin/node`.
+Under the launcher, Chromium's `/proc/self/exe` is a private copy of the loader beside links to the Chromium bundle, and `/proc/<pid>/cmdline` starts with that loader; a process forked from a zygote and retitled shows only the loader path.
+Known limit: libraries absent from `library_dirs` still resolve from the loader's default directories, so a host can supply libraries the runtime omits.
+On linux-sandbox and processwrapper-sandbox the GPU process maps host `libva.so.2`, `libva-drm.so.2` and `libwayland-client.so.0` this way; none replaces a runtime library.
+Node and caller programs run unchanged under the execution host's ELF interpreter, so outside `execution = "local"` Node loads the execution host's libc rather than the runtime's; its `/proc/self/exe` remains the declared executable.
 Runner resolves descriptor paths lexically from staged runtime root; it does not follow symlinks.
 Missing `executable`, `node`, `library_dirs` or `fontconfig` entries fail the test rather than falling back to host libraries or fonts.
 Under non-hermetic `linux-sandbox` and `processwrapper-sandbox` strategies, Bazel stages runtime files as symlinks into execroot.
-Kernel resolves executable symlink, so `/proc/self/exe` and Node's `process.execPath` name execroot copy of same declared artifact: different path, same content.
+Kernel resolves executable symlink, so Node's `/proc/self/exe` and `process.execPath` name execroot copy of same declared artifact: different path, same content.
 Full filesystem containment needs `--experimental_use_hermetic_linux_sandbox` or remote execution.
-Legacy `loader` and `bash` descriptor fields remain accepted for actiond compatibility.
 `execution = "local"` uses the declared shell/loader layout.
 See [actiond](actiond.md) and [local Linux](local-linux.md).
 

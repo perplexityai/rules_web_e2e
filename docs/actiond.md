@@ -86,7 +86,8 @@ Runtime does not copy packages, repair npm links, scan executables, or rewrite E
 Missing required dependencies fail at caller's import or launch.
 Unused platform artifacts not inspected.
 
-Node and Chromium run unchanged using worker's glibc 2.39. Worker libc paths precede caller library paths so loader and libc remain paired.
+Node runs unchanged using worker's glibc 2.39. Worker libc paths precede caller library paths so loader and libc remain paired.
+Chromium runs under the runtime's own loader and libraries; see [browser runtime](browser-runtime.md).
 Executables must target this Linux ABI.
 Current worker's `/usr/bin/env` supports only `bash` and `sh`, and `/bin/sh` absent: use `/bin/bash` or explicit declared executables.
 TypeScript preload adapts Node's `spawn(..., {shell: true})` to `/bin/bash` for Playwright `webServer`.

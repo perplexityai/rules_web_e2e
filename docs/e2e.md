@@ -77,23 +77,22 @@ bazel test //path:e2e_test
 
 `snapshot_dir` package-relative; define update targets in consuming workspace.
 Targets in dependency repositories get no `.update` target, since their sources are read-only.
-Normal tests read declared `snapshots`; `<name>_snapshot_capture` builds declared tree containing existing baselines plus successful captures.
-`.update` applies that tree with `write_source_files`.
-Building alone never changes sources.
+Normal tests read declared `snapshots`.
+`.update` uses the host browser and shell environment at `bazel run` time and merges captured files into `snapshot_dir`.
+Building alone never runs capture or changes sources.
 Missing/mismatched baselines fail normal tests.
 Failed or empty captures apply nothing.
-Filtered updates preserve unselected declared files.
-Declare entire snapshot directory.
-Undeclared files or edits since capture block application.
+Filtered updates preserve unselected files, and undeclared files already in `snapshot_dir` survive an update instead of blocking it.
+Declare entire snapshot directory in `snapshots` so normal tests read every baseline.
+Edits during capture block application.
 Use separate directories per target.
-Updates share VRT lock and change checks; directory replacement not atomic.
+Updates share VRT lock and change checks; directory updates are not atomic.
 Review diffs before committing.
 
-Capture runs locally.
-Unchanged build inputs can reuse previous capture.
-Set `--@rules_web_e2e//:snapshot_refresh=<new-value>` to recapture after host or service changes.
+Capture runs locally on every `bazel run`.
+`--@rules_web_e2e//:snapshot_refresh=<value>` remains accepted and is forwarded to the runner.
 Selection belongs in `snapshot_filter` or target `args`, not arguments after `--`.
-For inherited browser installation, pass `--action_env=PLAYWRIGHT_BROWSERS_PATH` to build/run; likewise forward any required inherited environment variables.
+For inherited browser installation, export `PLAYWRIGHT_BROWSERS_PATH` in the shell environment (or pass `--action_env=PLAYWRIGHT_BROWSERS_PATH` when running tests).
 
 Layout: `default/<compiled-spec-path>-snapshots/<snapshot-name>`, or `project-<URL-encoded-project-name>/...` for configured projects.
 Screenshot names retain Playwright's platform suffix.
@@ -331,6 +330,5 @@ The runtime adds no second whole-suite timer under `bazel test`.
 Playwright still owns per-test timeouts.
 `execution_timeout_seconds` bounds capture actions and standalone invocations.
 
-Native snapshot capture writes only new snapshots.
-A declared `copy_to_directory` action overlays them on the `snapshots` inputs, then `.update` uses the guarded source writer.
-Filtered updates keep uncaptured snapshots without runtime copying.
+Host `.update` runs capture locally at `bazel run` time into a temporary directory and merges captured files into `snapshot_dir` in place under the update lock.
+Filtered updates keep unselected files (and any undeclared files already in `snapshot_dir`) untouched.

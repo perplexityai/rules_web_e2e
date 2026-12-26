@@ -207,7 +207,7 @@ _native_arm64_browser_test = rule(
     exec_groups = {"test": exec_group(exec_compatible_with = [str(Label("@platforms//os:linux")), str(Label("@platforms//cpu:arm64"))])},
 )
 
-def remote_browser_test(name, browser, env, args, tags, timeout, data, target_platform, visual, target_arch, worker_sha256 = None, host_vrt = False, execution = "actiond", exec_properties = {}, shard_count = 0):
+def remote_browser_test(name, browser, env, args, tags, timeout, data, target_platform, visual, target_arch, worker_sha256 = None, host_vrt = False, execution = "actiond", exec_properties = {}, shard_count = 0, target_compatible_with = []):
     """Run native browser tests and produce downloadable VRT captures."""
     if execution == "rbe" and worker_sha256 != None:
         fail("worker_sha256 is only supported for execution = actiond")
@@ -242,6 +242,7 @@ def remote_browser_test(name, browser, env, args, tags, timeout, data, target_pl
         tags = ["visual_test" if visual else "browser_test"] + tags,
         timeout = timeout,
         shard_count = shard_count,
+        target_compatible_with = target_compatible_with,
     )
     if not visual:
         return
@@ -262,6 +263,7 @@ def remote_browser_test(name, browser, env, args, tags, timeout, data, target_pl
         local_tools = local_tools,
         exec_properties = execution_properties,
         tags = [tag for tag in tags if tag == "manual"],
+        target_compatible_with = target_compatible_with,
     )
     _artifact(
         name = action,
@@ -271,6 +273,7 @@ def remote_browser_test(name, browser, env, args, tags, timeout, data, target_pl
         exec_compatible_with = constraints,
         exec_properties = execution_properties,
         tags = ["manual"] + [tag for tag in tags if tag != "manual"],
+        target_compatible_with = target_compatible_with,
     )
     prefix = native.package_name() + "/" if native.package_name() else ""
     source_update(name, action, "artifacts/reference", env["VRT_BASELINE_RELATIVE"].removeprefix(prefix), visual = True)
