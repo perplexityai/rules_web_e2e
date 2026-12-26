@@ -1,39 +1,54 @@
+load("@web_e2e_worker_identity//:defs.bzl", "WORKER_SHA256")
+load(":platforms.bzl", "browser_platform")
+load(":resolution_test.bzl", "resolution_tests")
+load(":toolchain.bzl", "browser_executors")
+
 package(default_visibility = ["//visibility:public"])
 
-constraint_setting(
-    name = "browser_executor",
-)
+toolchain_type(name = "toolchain_type")
 
-constraint_value(
-    name = "actiond",
-    constraint_setting = ":browser_executor",
-)
+browser_executors()
 
-constraint_value(
-    name = "rbe",
-    constraint_setting = ":browser_executor",
-)
+# Bazel's test wrapper needs the worker's own shell.
+ACTIOND_PROPERTIES = {
+    "libc": "glibc2.39",
+    "requires-bash": "",
+}
 
-platform(
+# The worker digest is part of the action key, so upgrading the worker cannot
+# reuse screenshots from an older one.
+browser_platform(
     name = "actiond_linux_amd64",
-    constraint_values = [":actiond"],
-    parents = ["//internal:linux_amd64"],
+    cpu = "x64",
+    exec_properties = ACTIOND_PROPERTIES | {"actiond-worker-sha256": WORKER_SHA256},
+    executor = "actiond",
 )
 
-platform(
+# No ARM64 worker is pinned here. Pin your own with browser_platform; see docs/actiond.md.
+browser_platform(
     name = "actiond_linux_arm64",
-    constraint_values = [":actiond"],
-    parents = ["//internal:linux_arm64"],
+    cpu = "arm64",
+    exec_properties = ACTIOND_PROPERTIES,
+    executor = "actiond",
 )
 
-platform(
+# This machine, so the toolchains match only when it runs Linux.
+browser_platform(
+    name = "local_host",
+    cpu = "host",
+    executor = "local",
+)
+
+browser_platform(
     name = "rbe_linux_amd64",
-    constraint_values = [":rbe"],
-    parents = ["//internal:linux_amd64"],
+    cpu = "x64",
+    executor = "rbe",
 )
 
-platform(
+browser_platform(
     name = "rbe_linux_arm64",
-    constraint_values = [":rbe"],
-    parents = ["//internal:linux_arm64"],
+    cpu = "arm64",
+    executor = "rbe",
 )
+
+resolution_tests(name = "resolution_test")

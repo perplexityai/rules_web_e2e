@@ -10,9 +10,8 @@ import path from 'node:path';
 
 import { chromium } from 'playwright';
 
-import { testEnvironment } from './isolation.js';
-
 const require = createRequire(import.meta.url);
+const playwrightPackage = fs.realpathSync(require.resolve('@playwright/test/package.json'));
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-browser-'));
 const visuals = fs.readFileSync(new URL('./visuals.js', import.meta.url), 'utf8');
 const server = createServer((_request, response) => {
@@ -84,12 +83,7 @@ try {
   const endpoint = browserServer.wsEndpoint();
   stopBrowser = () => browserServer.close();
   fs.writeFileSync(path.join(temp, 'package.json'), '{"type":"module"}');
-  fs.mkdirSync(path.join(temp, 'node_modules', '@playwright'), { recursive: true });
-  fs.symlinkSync(
-    path.dirname(fs.realpathSync(require.resolve('@playwright/test/package.json'))),
-    path.join(temp, 'node_modules', '@playwright', 'test'),
-  );
-  for (const name of ['capture', 'visuals', 'playwright-test'])
+  for (const name of ['capture', 'visuals', 'playwright-test', 'run-context'])
     fs.copyFileSync(new URL(`./${name}.js`, import.meta.url), path.join(temp, `${name}.js`));
   const catalog = path.join(temp, 'catalog.json');
   const baseURL = `http://127.0.0.1:${address.port}`;
@@ -109,6 +103,8 @@ try {
         expect: { toHaveScreenshot: { scale } },
       })}`,
     );
+    const context = path.join(temp, 'run.json');
+    fs.writeFileSync(context, JSON.stringify({ version: 1, discover, catalog, playwrightPackage }));
     const child = spawn(
       fs.realpathSync(process.env.JS_BINARY__NODE_BINARY || process.execPath),
       [
@@ -120,9 +116,9 @@ try {
       {
         stdio: 'inherit',
         env: {
-          ...testEnvironment(process.env, [], temp),
-          VRT_DISCOVER: discover ? '1' : '0',
-          VRT_VISUAL_CATALOG: catalog,
+          HOME: temp,
+          TMPDIR: temp,
+          VRT_RUN: context,
         },
       },
     );

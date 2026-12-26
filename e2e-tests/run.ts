@@ -7,21 +7,6 @@ import { consumerTest, copyConsumer, repository, run, text } from './harness.ts'
 const mode = process.argv[2] || 'host';
 if (mode === 'host') {
   consumerTest((_work, consumer, command) => {
-    for (const [target, needsNamespace] of [
-      ['actiond_gallery_test', false],
-      ['actiond_gallery_test_capture_launcher', false],
-      ['local_cached_test', true],
-    ] as const) {
-      const dependencies = run([...command, 'query', `deps(//:${target}, 1)`, '--output=label'], {
-        cwd: consumer,
-        stdio: 'pipe',
-      });
-      assert.equal(
-        /\/internal\/local:tools(?:_arm64)?\b/.test(dependencies),
-        needsNamespace,
-        `${target}: namespace tools must only be dependencies of local execution`,
-      );
-    }
     run(
       [
         ...command,
@@ -58,7 +43,7 @@ if (mode === 'host') {
     build,
     text(build)
       .replace('_TARGET_ARCH = "x64"', '_TARGET_ARCH = "' + arch + '"')
-      .replace('_EXECUTION = "actiond"', '_EXECUTION = "local"')
+      .replace('_EXECUTOR = "actiond"', '_EXECUTOR = "local"')
       .replace(
         'browser_runtime_archive(name = "actiond_runtime_files", archive = "runtime.tar")',
         'alias(name = "actiond_runtime_files", actual = "@local_runtime//:browser' +

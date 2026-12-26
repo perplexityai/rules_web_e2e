@@ -5,7 +5,16 @@ load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory_bin_action")
 load("@bazel_lib//lib:paths.bzl", "relative_file", "to_repository_relative_path", "to_rlocation_path")
 load("//playwright:defs.bzl", "PlaywrightInfo")
 
-BrowserSuiteInfo = provider(fields = ["owner", "tests", "runfiles", "mode"])
+BrowserSuiteInfo = provider(fields = {
+    "owner": "The test target these inputs belong to.",
+    "tests": "Compiled specs.",
+    "runfiles": "What the specs need under a UI runner.",
+    "mode": "Suite mode.",
+    "job": "Launcher job fields that do not depend on the executor.",
+    "browser": "The declared BrowserRuntimeInfo, or None for host browsers.",
+    "browser_label": "The browser target's label, or None.",
+    "platform_arch": "Linux architecture the inputs were built for.",
+})
 _SuitesInfo = provider(fields = ["suites"])
 
 # Only the UI remembers its platform across the browser's Linux transition.

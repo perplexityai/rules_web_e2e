@@ -93,23 +93,12 @@ filegroup(
 js_library(
     name = "files",
     srcs = [
-        "arguments.js",
-        "baselines.js",
-        "browser-runtime.js",
-        "child-process.js",
         "declared-inputs.js",
         "declared-inputs-hook.js",
-        "host-browser.js",
-        "isolation.js",
-        "network.js",
-        "output.js",
         "package.json",
-        "pinned-chromium.js",
-        "process-shell.js",
-        "remote-job.js",
+        "run-context.js",
         "server.js",
         "static-server.js",
-        "versions.js",
     ],
     visibility = ["//visibility:public"],
 )
@@ -118,11 +107,13 @@ js_library(
 filegroup(
     name = "harness_templates",
     srcs = [
+        "baselines.js",
         "config.js",
-        "host-browser-check.js",
         "matching.js",
         "network.js",
         "playwright-test.js",
+        "run-context.js",
+        "run-setup.js",
         "suite-config.js",
         "versions.js",
         "visuals.js",
@@ -137,45 +128,29 @@ filegroup(
 )
 
 filegroup(
-    name = "runner_entry",
-    srcs = ["runner.js"],
+    name = "host_entry",
+    srcs = ["host-entry.js"],
     visibility = ["//visibility:public"],
 )
 
 js_library(
-    name = "remote_result_files",
+    name = "capture_result_files",
     srcs = [
         "baselines.js",
+        "capture-result.js",
         "package.json",
-        "remote-result.js",
     ],
     visibility = ["//visibility:public"],
 )
 
-filegroup(
-    name = "remote_runner_entry",
-    srcs = ["remote-runner.js"],
-    visibility = ["//visibility:public"],
-)
-
 js_test(
-    name = "pinned_chromium_test",
+    name = "capture_result_test",
     size = "small",
     data = [
         "package.json",
         ":test_typecheck",
     ],
-    entry_point = "pinned-chromium.test.js",
-)
-
-js_test(
-    name = "remote_result_test",
-    size = "small",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "remote-result.test.js",
+    entry_point = "capture-result.test.js",
 )
 
 npm_package(
@@ -188,6 +163,8 @@ npm_package(
         "network.d.ts",
         "network.js",
         "package.json",
+        "run-context.d.ts",
+        "run-context.js",
         "server-types.d.ts",
         "server-types.js",
         "static-server.d.ts",
@@ -212,16 +189,6 @@ js_test(
 )
 
 js_test(
-    name = "isolation_test",
-    size = "small",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "isolation.test.js",
-)
-
-js_test(
     name = "server_test",
     size = "small",
     data = [
@@ -229,16 +196,6 @@ js_test(
         ":test_typecheck",
     ],
     entry_point = "server.test.js",
-)
-
-js_test(
-    name = "arguments_test",
-    size = "small",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "arguments.test.js",
 )
 
 js_test(
@@ -259,16 +216,6 @@ js_test(
         ":test_typecheck",
     ],
     entry_point = "config.test.js",
-)
-
-js_test(
-    name = "browser_runtime_test",
-    size = "small",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "browser-runtime.test.js",
 )
 
 js_test(
@@ -345,16 +292,6 @@ js_test(
 )
 
 js_test(
-    name = "host_browser_test",
-    size = "small",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "host-browser.test.js",
-)
-
-js_test(
     name = "versions_test",
     size = "small",
     data = [
@@ -365,44 +302,13 @@ js_test(
 )
 
 js_test(
-    name = "host_browser_check_test",
+    name = "run_setup_test",
     size = "small",
     data = [
         "package.json",
         ":test_typecheck",
     ],
-    entry_point = "host-browser-check.test.js",
-)
-
-js_test(
-    name = "remote_job_test",
-    size = "small",
-    timeout = "short",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "remote-job.test.js",
-)
-
-js_test(
-    name = "output_test",
-    size = "small",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "output.test.js",
-)
-
-js_test(
-    name = "runner_cleanup_test",
-    size = "small",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "runner-cleanup.test.js",
+    entry_point = "run-setup.test.js",
 )
 
 js_test(
@@ -413,16 +319,6 @@ js_test(
         ":test_typecheck",
     ],
     entry_point = "declared-inputs.test.js",
-)
-
-js_test(
-    name = "child_process_test",
-    size = "small",
-    data = [
-        "package.json",
-        ":test_typecheck",
-    ],
-    entry_point = "child-process.test.js",
 )
 
 filegroup(

@@ -18,5 +18,5 @@ pinned to same versions as amd64 example. This target assembles files
 on host; running VRT requires matching worker. See
 [local Apple Silicon VRT](../../docs/macos-arm64-vrt.md).
 
-Use `execution = "local"` on normal browser test targets for Linux execution
+Use `executor = "@rules_web_e2e//execution:local"` on normal browser test targets for Linux execution
 without a VM. See [local Linux execution](../../docs/local-linux.md).

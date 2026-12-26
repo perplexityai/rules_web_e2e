@@ -1,6 +1,8 @@
 // Loaded with --import into Playwright processes so test and config modules
 // can only resolve outputs the test declares.
-import module from 'node:module';
+import childProcess from 'node:child_process';
+import fs from 'node:fs';
+import module, { syncBuiltinESMExports } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 import { undeclaredInput, undeclaredInputError } from './declared-inputs.js';
@@ -30,4 +32,23 @@ if (inputs && workspace) {
       return resolved;
     },
   });
+}
+
+// Some workers supply /bin/bash but not /bin/sh. Adapt only Node's implicit
+// shell, which Playwright uses for webServer commands.
+if (!fs.existsSync('/bin/sh') && fs.existsSync('/bin/bash')) {
+  const spawn = childProcess.spawn;
+  childProcess.spawn = ((
+    command: string,
+    args: string[] | childProcess.SpawnOptions,
+    options?: childProcess.SpawnOptions,
+  ) => {
+    if (!Array.isArray(args)) {
+      options = options ?? args;
+      args = [];
+    }
+    if (options?.shell === true) options = { ...options, shell: '/bin/bash' };
+    return spawn(command, args, options ?? {});
+  }) as typeof spawn;
+  syncBuiltinESMExports();
 }

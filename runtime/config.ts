@@ -2,6 +2,8 @@ import path from 'node:path';
 
 import type { PlaywrightTestConfig } from '@playwright/test';
 
+import { runContext } from './run-context.js';
+
 export interface BrowserConfigOptions {
   root: string;
   viewport?: { width: number; height: number };
@@ -19,11 +21,14 @@ export interface VisualConfigOptions extends BrowserConfigOptions {
 // Headless shell defaults to full hinting, which autohints unhinted fonts and
 // snaps glyph advances to whole pixels. Desktop Chrome on Linux uses slight
 // hinting and Mac/Windows don't snap, so match what users see.
-export function declaredChromiumArgs(): string[] {
-  return [
-    '--font-render-hinting=none',
-    ...(process.env.VRT_EXECUTION === 'local' ? [] : ['--no-zygote']),
-  ];
+export function declaredBrowser() {
+  const { chromium, chromiumSandbox } = runContext();
+  return {
+    executablePath: chromium!,
+    chromiumSandbox,
+    // The zygote needs the sandbox's namespaces.
+    args: ['--font-render-hinting=none', ...(chromiumSandbox ? [] : ['--no-zygote'])],
+  };
 }
 
 function required(name: string): string {
@@ -85,21 +90,17 @@ export function visualConfig({
 }: VisualConfigOptions): PlaywrightTestConfig {
   if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 1)
     throw new Error('tolerance must be a pixel mismatch ratio between 0 and 1');
+  const { baselines, update } = runContext();
   const defaults = e2eConfig({ root, viewport });
   return {
     ...defaults,
-    use: {
-      ...defaults.use,
-      launchOptions: {
-        executablePath: required('VRT_CHROMIUM_EXECUTABLE'),
-        chromiumSandbox: process.env.VRT_EXECUTION === 'local',
-        args: declaredChromiumArgs(),
-      },
-    },
+    // Bazel shards split tests, not files, so one gallery spec spreads across them.
+    fullyParallel: true,
+    use: { ...defaults.use, launchOptions: declaredBrowser() },
     testMatch: '**/.rules-visual.spec.ts',
     testIgnore: [],
-    updateSnapshots: process.env.VRT_UPDATE === '1' ? 'all' : 'none',
-    snapshotPathTemplate: path.join(required('VRT_BASELINES'), '{arg}{ext}'),
+    updateSnapshots: update ? 'all' : 'none',
+    snapshotPathTemplate: path.join(baselines!, '{arg}{ext}'),
     expect: {
       toHaveScreenshot: {
         animations: 'disabled',

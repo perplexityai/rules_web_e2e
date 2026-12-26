@@ -2,10 +2,11 @@
 
 load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
 load("@bazel_skylib//lib:paths.bzl", "paths")
-load("//internal:runtime_paths.bzl", "LINUX_LOADERS", "relative_path", "runtime_library_path")
+load("//internal:job.bzl", "JOB_VERSION")
 load(":assembly.bzl", "browser_directory")
 load(":defs.bzl", "BrowserRuntimeInfo", "HostBrowsersInfo", "PlaywrightInfo", "SystemRuntimeInfo")
 load(":layout.bzl", "browser_input", "linux_layout")
+load(":paths.bzl", "LINUX_LOADERS", "relative_path")
 
 def _chromium(ctx):
     if ctx.attr.chromium_path.split("/")[-1] != "chrome-headless-shell":
@@ -142,35 +143,22 @@ playwright_browser_installation = rule(
     },
 )
 
-# Chrome gets the same worker-first library path as native runtime tests.
-_LAUNCHER = """#!/bin/bash
-case "${{BASH_SOURCE[0]}}" in
-  */*) here="${{BASH_SOURCE[0]%/*}}" ;;
-  *) here=. ;;
-esac
-[[ "$here" == /* ]] || here="$PWD/$here"
-runfiles="$here/{runfiles}"
-root="$runfiles/{root}"
-export LD_LIBRARY_PATH="{library_path}"
-export FONTCONFIG_PATH="$root/{fontconfig}"
-unset FONTCONFIG_FILE
-exec "$runfiles/{executable}" "$@"
-"""
-
 def _launcher(ctx, descriptor, entry, executable):
+    """Stands a launcher in for `executable`; its job names the libraries to run on."""
     launcher = ctx.actions.declare_file(paths.join(ctx.label.name, entry))
-    ctx.actions.write(
-        output = launcher,
-        content = _LAUNCHER.format(
-            runfiles = "../" * (len(paths.join(ctx.workspace_name, ctx.label.package, ctx.label.name, entry).split("/")) - 1),
-            root = descriptor["root"],
-            fontconfig = descriptor["fontconfig"],
-            library_path = runtime_library_path("$root", descriptor),
-            executable = executable,
-        ),
-        is_executable = True,
-    )
-    return launcher
+    ctx.actions.symlink(output = launcher, target_file = ctx.executable._launcher, is_executable = True)
+    job = ctx.actions.declare_file(launcher.basename + ".exec.json", sibling = launcher)
+    ctx.actions.write(job, json.encode({
+        "version": JOB_VERSION,
+        "runfiles": "/".join([".."] * (len(paths.join(ctx.workspace_name, ctx.label.package, ctx.label.name, entry).split("/")) - 1)),
+        "root": descriptor["root"],
+        "libraryDirs": descriptor["libraryDirs"],
+        "fontconfig": descriptor["fontconfig"],
+        "executable": executable,
+    }))
+    return struct(file = launcher, job = job)
+
+_LAUNCHER_ATTR = attr.label(default = Label("//launcher:target"), executable = True, cfg = "target")
 
 def _browsers_path_impl(ctx):
     shell = ctx.file.chromium_headless_shell
@@ -185,16 +173,19 @@ def _browsers_path_impl(ctx):
         descriptor = runtime.descriptor
         executable = relative_path(ctx.attr.headless_shell_path, "headless_shell_path")
         shell_launcher = _launcher(ctx, descriptor, paths.join(shell.basename, executable), paths.join(descriptor["root"], descriptor["executable"]))
-        symlinks[paths.join(prefix, "chromium-headless-shell", executable)] = shell_launcher
-        launchers = [shell_launcher]
+        aliases = {paths.join(prefix, "chromium-headless-shell", executable): shell_launcher}
         if chromium:
             chromium_path = relative_path(ctx.attr.chromium_path, "chromium_path")
 
             # Full Chrome runs from its own directory, which holds its resources, on the same libraries.
             chromium_launcher = _launcher(ctx, descriptor, paths.join(chromium.basename, chromium_path), paths.join(to_rlocation_path(ctx, chromium), chromium_path))
-            symlinks[paths.join(prefix, "chromium", chromium_path)] = chromium_launcher
-            launchers.append(chromium_launcher)
-        runfiles = runfiles.merge(ctx.runfiles(files = launchers)).merge(ctx.attr.runtime[DefaultInfo].default_runfiles)
+            aliases[paths.join(prefix, "chromium", chromium_path)] = chromium_launcher
+
+        # A launcher finds its job by its own name, so each alias needs both files.
+        for alias, launcher in aliases.items():
+            symlinks[alias] = launcher.file
+            symlinks[alias + ".exec.json"] = launcher.job
+        runfiles = runfiles.merge(ctx.runfiles(files = [file for launcher in aliases.values() for file in [launcher.file, launcher.job]])).merge(ctx.attr.runtime[DefaultInfo].default_runfiles)
     else:
         symlinks[paths.join(prefix, shell.basename)] = shell
         symlinks[paths.join(prefix, "chromium-headless-shell")] = shell
@@ -225,6 +216,7 @@ playwright_browsers_path = rule(
         "ffmpeg": attr.label(mandatory = True, allow_single_file = True, doc = "Cache directory named `ffmpeg-<revision>`."),
         "runtime": attr.label(providers = [BrowserRuntimeInfo], doc = "Linux runtime from `linux_chromium_runtime`."),
         "headless_shell_path": attr.string(default = "chrome-headless-shell-linux64/chrome-headless-shell", doc = "Executable path Playwright expects within the headless-shell directory."),
+        "_launcher": _LAUNCHER_ATTR,
     },
 )
 
@@ -232,11 +224,13 @@ def _system_launcher_impl(ctx):
     system = ctx.attr.system[SystemRuntimeInfo]
     descriptor = {"root": to_rlocation_path(ctx, system.root_file)} | system.layout
     launcher = _launcher(ctx, descriptor, ctx.file.executable.basename, to_rlocation_path(ctx, ctx.file.executable))
-    runfiles = ctx.runfiles(files = [launcher, ctx.file.executable]).merge_all([
+    runfiles = ctx.runfiles(files = [launcher.file, launcher.job, ctx.file.executable]).merge_all([
         ctx.attr.executable[DefaultInfo].default_runfiles,
         ctx.attr.system[DefaultInfo].default_runfiles,
     ])
-    return [DefaultInfo(files = depset([launcher]), executable = launcher, runfiles = runfiles)]
+
+    # A single default output keeps `$(location)` usable; the job travels in runfiles.
+    return [DefaultInfo(files = depset([launcher.file]), executable = launcher.file, runfiles = runfiles)]
 
 linux_system_launcher = rule(
     implementation = _system_launcher_impl,
@@ -244,6 +238,7 @@ linux_system_launcher = rule(
     attrs = {
         "executable": attr.label(mandatory = True, allow_single_file = True),
         "system": attr.label(mandatory = True, providers = [SystemRuntimeInfo]),
+        "_launcher": _LAUNCHER_ATTR,
     },
     executable = True,
 )

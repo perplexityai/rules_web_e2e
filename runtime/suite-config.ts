@@ -1,8 +1,9 @@
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-// Built into each suite by Bazel; only execution settings come from the runner.
+// Built into each suite by Bazel; only execution settings come from the launcher.
 import { type PlaywrightTestConfig, type ReporterDescription } from '@playwright/test';
 
 import {
@@ -10,21 +11,45 @@ import {
   componentBrowserConfig,
   visualConfig,
   processConfig,
-  declaredChromiumArgs,
+  declaredBrowser,
 } from './config.js';
 import { screenshotMatching, type VisualMatching } from './matching.js';
 import { remoteAppUrl } from './network.js';
 import { defineConfig } from './playwright-test.js';
+import { runContext } from './run-context.js';
 
-const mode = process.env.VRT_MODE!;
+const run = runContext();
+const { mode, discoveryRoot: root, exportSnapshots } = run;
 const processOwned = mode === 'process';
-const root = process.env.VRT_TEST_ROOT!;
 const visual = mode === 'visual' || mode === 'visual-spec';
-const exportSnapshots = !visual && process.env.VRT_EXPORT_SNAPSHOTS === '1';
-const managedSnapshots = !visual && !!process.env.VRT_SNAPSHOT_ROOT;
-const snapshotRoot = exportSnapshots
-  ? path.join(process.env.VRT_OUTPUTS!, 'snapshots')
-  : process.env.VRT_SNAPSHOT_ROOT;
+const isolated = !!run.chromium;
+const snapshotRoot = exportSnapshots ? path.join(run.outputs, 'snapshots') : run.snapshots;
+const managedSnapshots = !visual && !!snapshotRoot;
+
+/**
+ * Playwright needs one test-harness instance. The caller owns its dependency
+ * graph; validate that graph rather than replacing packages inside it.
+ */
+function checkPackages() {
+  const resolve = (from: string, specifier: string) =>
+    fs.realpathSync(createRequire(pathToFileURL(fs.realpathSync(from))).resolve(specifier));
+  const declared = fs.realpathSync(run.playwrightPackage);
+  const core = fs.realpathSync(path.join(run.playwrightCore, 'package.json'));
+  const playwright = resolve(declared, 'playwright/package.json');
+  if (resolve(playwright, 'playwright-core/package.json') !== core)
+    throw new Error(
+      'playwright_runtime.core must be the playwright-core package used by its test package',
+    );
+  for (const module of run.modules)
+    if (resolve(module, '@playwright/test/package.json') !== declared)
+      throw new Error(
+        `Playwright package mismatch for ${path.relative(run.inputs, module)}: tests and config must resolve ` +
+          'the same @playwright/test package declared by playwright_runtime; pass playwright = a caller-owned runtime target',
+      );
+}
+// Workers load this config too, but the main process has already checked it.
+if (process.env.TEST_WORKER_INDEX === undefined) checkPackages();
+
 function snapshotPath(project = 'default') {
   return path.join(
     snapshotRoot!,
@@ -40,24 +65,18 @@ function snapshotExpect(expect: PlaywrightTestConfig['expect'], project?: string
     toMatchAriaSnapshot: { ...expect?.toMatchAriaSnapshot, pathTemplate: snapshotPath(project) },
   };
 }
-const isolated = process.env.VRT_ISOLATED === '1';
-const custom = process.env.VRT_CONFIG_OVERRIDE
-  ? ((await import(pathToFileURL(process.env.VRT_CONFIG_OVERRIDE).href))
-      .default as PlaywrightTestConfig)
+const custom = run.config
+  ? ((await import(pathToFileURL(run.config).href)).default as PlaywrightTestConfig)
   : {};
-// Workers inherit config-derived URLs; only runner URLs replace custom endpoints.
-const runnerApp =
-  !processOwned && !!process.env.VRT_APP_URL && process.env.VRT_APP_URL_SOURCE !== 'config';
-// Config-only suites already load this module in Playwright. Resolve their URL
-// here instead of importing the consumer config in a second Node process.
-if (!processOwned && !process.env.VRT_APP_URL) {
-  const url = remoteAppUrl({ VRT_BASE_URL: custom.use?.baseURL });
-  if (!url) throw new Error('A config-only target must set use.baseURL');
-  for (const project of custom.projects ?? [])
+const runnerApp = !!run.appUrl;
+if (!processOwned) {
+  const configured = run.appUrl ?? custom.use?.baseURL;
+  if (!configured) throw new Error('A config-only target must set use.baseURL');
+  const url = remoteAppUrl(configured);
+  for (const project of runnerApp ? [] : (custom.projects ?? []))
     if (project.use?.baseURL && new URL(project.use.baseURL).origin !== new URL(url).origin)
       throw new Error('Projects with different origins need separate browser targets');
   process.env.VRT_APP_URL = url;
-  process.env.VRT_APP_URL_SOURCE = 'config';
 }
 const defaults = processOwned
   ? processConfig({ root })
@@ -85,8 +104,8 @@ if (visual && custom.projects)
   throw new Error(
     'Use separate visual targets and baseline directories instead of Playwright projects',
   );
-const matching = process.env.VRT_MATCHING
-  ? ((await import(pathToFileURL(process.env.VRT_MATCHING).href)).default as VisualMatching)
+const matching = run.matching
+  ? ((await import(pathToFileURL(run.matching).href)).default as VisualMatching)
   : {};
 // Resolve reporters from the consumer config, not this generated config's directory.
 const builtInReporters = new Set([
@@ -103,9 +122,7 @@ const builtInReporters = new Set([
 ]);
 const reporters =
   typeof custom.reporter === 'string' ? [[custom.reporter] as [string]] : (custom.reporter ?? []);
-const resolveReporter = process.env.VRT_CONFIG_OVERRIDE
-  ? createRequire(pathToFileURL(process.env.VRT_CONFIG_OVERRIDE)).resolve
-  : undefined;
+const resolveReporter = run.config ? createRequire(pathToFileURL(run.config)).resolve : undefined;
 const additionalReporters: ReporterDescription[] = reporters.map(
   ([name, ...options]) =>
     [builtInReporters.has(name) ? name : resolveReporter!(name), ...options] as ReporterDescription,
@@ -129,22 +146,20 @@ function isolatedUse(use: PlaywrightTestConfig['use']) {
     throw new Error(
       'Isolated browser tests require the declared headless Chromium; channel, executablePath, and headed mode are unsupported',
     );
+  const browser = declaredBrowser();
   return {
     ...use,
     headless: true,
     launchOptions: {
       ...use?.launchOptions,
-      executablePath: process.env.VRT_CHROMIUM_EXECUTABLE!,
-      chromiumSandbox: process.env.VRT_EXECUTION === 'local',
-      args: [...(use?.launchOptions?.args ?? []), ...declaredChromiumArgs()],
+      ...browser,
+      args: [...(use?.launchOptions?.args ?? []), ...browser.args],
     },
   };
 }
 // Keep browser connections, baseline updates, and required reports managed.
 const merged = defineConfig(defaults, custom);
-const configDirectory = process.env.VRT_CONFIG_OVERRIDE
-  ? path.dirname(process.env.VRT_CONFIG_OVERRIDE)
-  : root;
+const configDirectory = run.config ? path.dirname(run.config) : root;
 const lifecycleModules = (value: string | string[] | undefined) =>
   value === undefined
     ? undefined
@@ -188,7 +203,7 @@ const webServer = webServers.length
 const testMatch =
   mode === 'visual'
     ? '**/.rules-visual.spec.js'
-    : (JSON.parse(process.env.VRT_TEST_FILES!) as string[]).map(
+    : run.testFiles.map(
         (file) => new RegExp('^' + file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'),
       );
 const managedUse = processOwned
@@ -212,20 +227,17 @@ export default defineConfig(
       ...additionalReporters.filter(([name, options]) => name !== 'list' || options !== undefined),
     ],
     updateSnapshots: exportSnapshots ? 'all' : defaults.updateSnapshots,
-    ...(exportSnapshots || managedSnapshots ? { updateSourceMethod: 'patch' as const } : {}),
+    ...(managedSnapshots ? { updateSourceMethod: 'patch' as const } : {}),
     snapshotPathTemplate: visual
       ? defaults.snapshotPathTemplate
-      : exportSnapshots || managedSnapshots
+      : managedSnapshots
         ? snapshotPath()
         : custom.snapshotPathTemplate,
     webServer,
-    globalSetup:
-      isolated || processOwned
-        ? lifecycleModules(custom.globalSetup)
-        : [
-            ...(lifecycleModules(custom.globalSetup) ?? []),
-            fileURLToPath(new URL('./host-browser-check.js', import.meta.url)),
-          ],
+    globalSetup: [
+      ...(lifecycleModules(custom.globalSetup) ?? []),
+      fileURLToPath(new URL('./run-setup.js', import.meta.url)),
+    ],
     globalTeardown: lifecycleModules(custom.globalTeardown),
     use: isolated && !visual ? isolatedUse(managedUse) : managedUse,
     ...(merged.projects
@@ -236,11 +248,10 @@ export default defineConfig(
             testMatch,
             testIgnore: [],
             outputDir: defaults.outputDir,
-            snapshotPathTemplate:
-              exportSnapshots || managedSnapshots
-                ? snapshotPath(`project-${encodeURIComponent(project.name || '')}`)
-                : (project.snapshotPathTemplate ?? custom.snapshotPathTemplate),
-            ...(exportSnapshots || managedSnapshots
+            snapshotPathTemplate: managedSnapshots
+              ? snapshotPath(`project-${encodeURIComponent(project.name || '')}`)
+              : (project.snapshotPathTemplate ?? custom.snapshotPathTemplate),
+            ...(managedSnapshots
               ? {
                   expect: snapshotExpect(
                     { ...merged.expect, ...project.expect },
@@ -260,7 +271,7 @@ export default defineConfig(
           })),
         }
       : {}),
-    ...(exportSnapshots || managedSnapshots ? { expect: snapshotExpect(merged.expect) } : {}),
+    ...(managedSnapshots ? { expect: snapshotExpect(merged.expect) } : {}),
     ...(visual
       ? {
           expect: {

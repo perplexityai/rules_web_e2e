@@ -5,8 +5,10 @@ load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory_bin_action")
 load("@bazel_lib//lib:paths.bzl", "to_repository_relative_path", "to_rlocation_path")
 load("//playwright:assembly.bzl", "browser_directory")
 load("//playwright:defs.bzl", "BrowserRuntimeInfo", "HostBrowsersInfo", "PlaywrightInfo")
+load("//playwright:paths.bzl", "relative_path")
+load(":isolated.bzl", "isolated_browser_test")
+load(":job.bzl", "write_job")
 load(":matching.bzl", "matching_config")
-load(":remote.bzl", "remote_browser_test")
 load(":runtime_inputs.bzl", "compiled_runtime_runfiles")
 load(":snapshots.bzl", "snapshot_update")
 load(":ui.bzl", "BrowserSuiteInfo", "suite_inputs", "suite_platform")
@@ -55,6 +57,13 @@ def _host_browser_path(ctx):
         fail("host_browsers must provide a single directory or playwright_browsers_path")
     return to_rlocation_path(ctx, files[0])
 
+def _linux_arch(ctx):
+    if ctx.target_platform_has_constraint(ctx.attr._linux[platform_common.ConstraintValueInfo]):
+        for arch in ["x64", "arm64"]:
+            if ctx.target_platform_has_constraint(getattr(ctx.attr, "_" + arch)[platform_common.ConstraintValueInfo]):
+                return arch
+    return "another platform"
+
 def _inputs_impl(ctx):
     host_browser_path = _host_browser_path(ctx)
     tests = [f for f in ctx.files.tests if f.basename.endswith(".spec.js")]
@@ -65,9 +74,6 @@ def _inputs_impl(ctx):
     if ctx.attr.mode != "visual" and (not tests or any([f.is_source for f in tests])):
         fail("tests must supply compiled JavaScript specs")
     runtime = ctx.attr.playwright[PlaywrightInfo]
-    visual = ctx.attr.mode in ["visual", "visual-spec"]
-    if visual and not ctx.attr.browser:
-        fail("VRT requires a declared browser_runtime via browser")
     shell = ctx.attr.shell[ShellInfo] if ctx.attr.shell else None
 
     # A directory artifact preserves real spec files during remote runfile
@@ -101,35 +107,35 @@ def _inputs_impl(ctx):
             "runtime": browser.root_file.path,
             "ffmpeg": browser.descriptor["ffmpeg"],
         }, [runtime.core_file, browser.root_file], name = ctx.label.name + ".browser-cache").directory
-    file_environment = {
-        "VRT_CONFIG_OVERRIDE": _compiled(ctx, ctx.attr.config, "config"),
-        "VRT_MATCHING": _compiled(ctx, ctx.attr.matching, "matching"),
-        "VRT_CUSTOM_SERVER": _compiled(ctx, ctx.attr.server, "server"),
-        "VRT_SHELL": shell.directory if shell else None,
-        "VRT_VISUAL_CATALOG": to_rlocation_path(ctx, ctx.file.capture_manifest) if ctx.file.capture_manifest else None,
-        "PLAYWRIGHT_BROWSERS_PATH": to_rlocation_path(ctx, browser_cache) if browser_cache else host_browser_path,
-    }
     result = ctx.actions.declare_file(ctx.label.name + ".json")
+    source_prefix = ctx.label.package + "/" if ctx.label.package else ""
     job = {
-        "fileEnvironment": {name: value for name, value in file_environment.items() if value != None},
-        "environment": {
-            "VRT_SHELL_ENTRY": shell.entry_point,
-            "VRT_CACHE_STATIC": "1" if ctx.attr.cache_static else "0",
-        } if shell else {},
+        "workspace": ctx.workspace_name,
+        "mode": ctx.attr.mode,
+        "playwright": {"test": runtime.test, "core": runtime.core},
         "harness": to_rlocation_path(ctx, harness),
+        "hook": to_rlocation_path(ctx, ctx.file._hook),
+        "serverEntry": to_rlocation_path(ctx, ctx.file._server_entry),
         "tests": [to_rlocation_path(ctx, f) for f in tests],
-        "playwright": {
-            "test": runtime.test,
-            "core": runtime.core,
-            "version": runtime.version,
-        },
-        "browser": ctx.attr.browser[BrowserRuntimeInfo].descriptor if ctx.attr.browser else None,
+        "config": _compiled(ctx, ctx.attr.config, "config"),
+        "matching": _compiled(ctx, ctx.attr.matching, "matching"),
+        "server": _compiled(ctx, ctx.attr.server, "server"),
+        "shell": {
+            "directory": shell.directory,
+            "entryPoint": shell.entry_point,
+            # A declared browser never outlives the build it loads.
+            "immutable": browser != None,
+        } if shell else None,
+        "browsersPath": to_rlocation_path(ctx, browser_cache) if browser_cache else host_browser_path,
+        "baseUrl": ctx.attr.base_url or None,
+        "baseUrlEnv": ctx.attr.base_url_env or None,
+        "envNames": ctx.attr.env_names,
+        "baselines": source_prefix + ctx.attr.baseline_dir if ctx.attr.baseline_dir else None,
+        "snapshots": source_prefix + ctx.attr.snapshot_dir if ctx.attr.snapshot_dir else None,
+        "timeoutSeconds": ctx.attr.timeout_seconds,
     }
-    if ctx.attr.browser:
-        # Names the target in runtime errors about its descriptor.
-        job["browserLabel"] = str(ctx.attr.browser.label)
-    ctx.actions.write(result, json.encode(job))
-    inputs = ctx.runfiles(files = [result, harness] + ([ctx.file.capture_manifest] if ctx.file.capture_manifest else []) + ([browser_cache] if browser_cache else []))
+    write_job(ctx, result, job | {"self": to_rlocation_path(ctx, result)})
+    inputs = ctx.runfiles(files = [result, harness] + ctx.files._runtime + ([browser_cache] if browser_cache else []))
     compiled_inputs = ctx.attr.tests + [ctx.attr.config, ctx.attr.matching, ctx.attr.server, ctx.attr.shell]
     unfiltered_inputs = [ctx.attr.playwright, ctx.attr.browser] + ctx.attr.sources
     directories = {}
@@ -160,7 +166,7 @@ def _inputs_impl(ctx):
             ui_runfiles = ui_runfiles.merge(target[DefaultInfo].default_runfiles).merge(ctx.runfiles(transitive_files = target[DefaultInfo].files))
     return [
         DefaultInfo(files = depset([result]), runfiles = inputs),
-        BrowserSuiteInfo(owner = ctx.label.same_package_label(ctx.attr.suite_name), tests = tests, runfiles = ui_runfiles, mode = ctx.attr.mode),
+        BrowserSuiteInfo(owner = ctx.label.same_package_label(ctx.attr.suite_name), tests = tests, runfiles = ui_runfiles, mode = ctx.attr.mode, job = job, browser = browser, browser_label = str(ctx.attr.browser.label) if browser else None, platform_arch = _linux_arch(ctx)),
     ]
 
 _inputs = rule(
@@ -171,12 +177,10 @@ _inputs = rule(
         "suite_name": attr.string(mandatory = True),
         "tests": attr.label(cfg = suite_platform),
         "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),
-        "capture_manifest": attr.label(allow_single_file = [".json"]),
         "config": attr.label(allow_files = True),
         "matching": attr.label(allow_files = True),
         "server": attr.label(allow_files = True),
         "shell": attr.label(providers = [ShellInfo]),
-        "cache_static": attr.bool(),
         "playwright": attr.label(providers = [PlaywrightInfo]),
         "browser": attr.label(providers = [BrowserRuntimeInfo]),
         "sources": attr.label(cfg = suite_platform),
@@ -184,11 +188,74 @@ _inputs = rule(
         "runtime_only": attr.bool(default = True),
         "host_browsers": attr.label(),
         "browser_path_env": attr.bool(),
+        "base_url": attr.string(),
+        "base_url_env": attr.string(),
+        "env_names": attr.string_list(),
+        "baseline_dir": attr.string(),
+        "snapshot_dir": attr.string(),
+        "timeout_seconds": attr.int(mandatory = True),
         "_browser_files": attr.label(default = Label("//playwright:browser_files"), executable = True, cfg = "exec"),
         "_capture_template": attr.label(default = Label("//runtime:capture_template"), allow_single_file = True),
         "_harness_templates": attr.label(default = Label("//runtime:harness_templates")),
+        "_hook": attr.label(default = Label("//runtime:declared-inputs-hook.js"), allow_single_file = True),
+        "_server_entry": attr.label(default = Label("//runtime:server.js"), allow_single_file = True),
+        "_runtime": attr.label(default = Label("//runtime:files")),
+        "_linux": attr.label(default = "@platforms//os:linux"),
+        "_x64": attr.label(default = "@platforms//cpu:x86_64"),
+        "_arm64": attr.label(default = "@platforms//cpu:arm64"),
     },
 )
+
+def _check_options(
+        mode,
+        browser,
+        server,
+        shell,
+        base_url,
+        base_url_env,
+        capture_manifest,
+        config,
+        matching,
+        snapshot_dir,
+        snapshots,
+        baseline_dir,
+        placement,
+        env,
+        env_inherit,
+        execution_timeout_seconds):
+    visual = mode in ["visual", "visual-spec"]
+    if visual and not browser:
+        fail("VRT requires browser = <caller-owned browser_runtime target>")
+    if placement and not browser:
+        fail("%s select a browser executor and require browser" % ", ".join(placement))
+    if browser and env_inherit:
+        fail("Isolated browser tests require explicit env values instead of env_inherit")
+    if browser and base_url_env and base_url_env not in env:
+        fail("base_url_env must have an explicit env value when browser is set")
+    if mode == "process" and (browser or server or shell or base_url or base_url_env):
+        fail("Process-owned tests use their own executables and config; browser, server, shell, and remote URL options are unsupported")
+    if any([key.startswith("VRT_") for key in env.keys() + env_inherit]):
+        fail("VRT_* environment names are reserved for the browser runtime")
+    if capture_manifest and mode != "visual":
+        fail("capture_manifest is only supported by component_visual_test")
+    if matching != None and not visual:
+        fail("matching is only supported by visual targets")
+    if snapshot_dir != None:
+        if browser:
+            fail("snapshot_dir supports host E2E, component, and process-owned tests; visual targets use baseline_dir")
+        relative_path(snapshot_dir, "snapshot_dir")
+    elif snapshots:
+        fail("snapshots requires snapshot_dir")
+    relative_path(baseline_dir, "baseline_dir")
+    if execution_timeout_seconds <= 0:
+        fail("execution_timeout_seconds must be positive")
+    sources = len([v for v in [server, shell, base_url, base_url_env] if v != None])
+    if mode != "process" and (sources > 1 or (sources == 0 and not config)):
+        fail("Supply one of server, shell, base_url, base_url_env, or a config with use.baseURL")
+    if base_url_env != None and (not base_url_env or base_url_env.startswith("VRT_")):
+        fail("base_url_env must be a nonempty consumer environment name")
+    if base_url == "":
+        fail("base_url must not be empty")
 
 def browser_test(
         name,
@@ -202,11 +269,9 @@ def browser_test(
         playwright = Label("//runtime:playwright"),
         browser = None,
         host_browsers = None,
-        target_platform = None,
-        target_arch = "x64",
-        worker_sha256 = None,
-        host_vrt = False,
-        execution = "actiond",
+        executor = None,
+        arch = None,
+        platform = None,
         config = None,
         matching = None,
         baselines = [],
@@ -216,8 +281,6 @@ def browser_test(
         data = [],
         env = {},
         env_inherit = [],
-        network_origins = [],
-        network_origins_env = [],
         tags = [],
         timeout = "long",
         shard_count = 0,
@@ -228,56 +291,25 @@ def browser_test(
         target_compatible_with = []):
     """Internal common implementation; public wrappers select the test mode."""
     visual = mode in ["visual", "visual-spec"]
-    component = mode == "component"
     process_owned = mode == "process"
-    if execution not in ["actiond", "local", "rbe"]:
-        fail("execution must be actiond, local, or rbe")
-    if execution in ["local", "rbe"] and (not browser or host_vrt or process_owned):
-        fail("execution = %s requires a declared browser and cannot use host_vrt or process_owned" % execution)
-    if snapshot_dir != None:
-        if visual or browser:
-            fail("snapshot_dir supports host E2E, component, and process-owned tests; visual targets use baseline_dir")
-        if not snapshot_dir or snapshot_dir.startswith("/") or "\\" in snapshot_dir or any([p in ["", ".", ".."] for p in snapshot_dir.split("/")]):
-            fail("snapshot_dir must be a relative directory without dot segments")
-    elif snapshots:
-        fail("snapshots requires snapshot_dir")
-    if exec_properties and browser and execution not in ["local", "rbe"]:
-        fail("exec_properties is supported for execution = local or rbe")
-    if target_arch not in ["x64", "arm64"]:
-        fail("target_arch must be x64 or arm64")
-    if target_platform == None:
-        target_platform = Label("//internal:linux_" + ("amd64" if target_arch == "x64" else "arm64"))
-    if any([key.startswith("VRT_") for key in env.keys() + env_inherit + network_origins_env]):
-        fail("VRT_* environment names are reserved for the browser runtime")
-    if capture_manifest and mode != "visual":
-        fail("capture_manifest is only supported by component_visual_test")
-    if process_owned and (browser or host_vrt or server or shell or base_url or base_url_env):
-        fail("Process-owned tests use their own executables and config; browser, server, shell, and remote URL options are unsupported")
-    if visual and not browser:
-        fail("VRT requires browser = <caller-owned browser_runtime target>")
-    if host_vrt and not visual:
-        fail("host_vrt is only supported for visual tests")
-    if host_vrt and target_arch != "x64":
-        fail("host_vrt currently requires target_arch = x64")
-    if network_origins or network_origins_env:
-        fail("Network origin exceptions are unsupported: VRT uses action-local fixtures and host tests use the host network")
-    if browser and env_inherit:
-        fail("Remote browser tests require explicit env values instead of env_inherit")
-    if browser and base_url_env and base_url_env not in env:
-        fail("Remote browser base_url_env must have an explicit env value")
-    if not visual and matching != None:
-        fail("matching is only supported by visual targets")
-    if execution_timeout_seconds <= 0:
-        fail("execution_timeout_seconds must be positive")
-    if not baseline_dir or baseline_dir.startswith("/") or any([p in ["", ".", ".."] for p in baseline_dir.split("/")]):
-        fail("baseline_dir must be a nonempty relative directory without dot segments")
-    sources = len([v for v in [server, shell, base_url, base_url_env] if v != None])
-    if not process_owned and (sources > 1 or (sources == 0 and not config)):
-        fail("Supply one of server, shell, base_url, base_url_env, or a config with use.baseURL")
-    if base_url_env != None and (not base_url_env or base_url_env.startswith("VRT_")):
-        fail("base_url_env must be a nonempty consumer environment name")
-    if base_url == "":
-        fail("base_url must not be empty")
+    _check_options(
+        mode = mode,
+        browser = browser,
+        server = server,
+        shell = shell,
+        base_url = base_url,
+        base_url_env = base_url_env,
+        capture_manifest = capture_manifest,
+        config = config,
+        matching = matching,
+        snapshot_dir = snapshot_dir,
+        snapshots = snapshots,
+        baseline_dir = baseline_dir,
+        placement = [option for option, value in {"executor": executor, "arch": arch, "platform": platform}.items() if value],
+        env = env,
+        env_inherit = env_inherit,
+        execution_timeout_seconds = execution_timeout_seconds,
+    )
     if base_url_env and base_url_env not in env and base_url_env not in env_inherit:
         env_inherit = env_inherit + [base_url_env]
     if type(matching) == "dict":
@@ -295,14 +327,18 @@ def browser_test(
         name = name + "_inputs",
         suite_name = name,
         tests = tests,
-        capture_manifest = capture_manifest,
         server = server,
         shell = shell,
-        cache_static = bool(browser) and not host_vrt,
         playwright = playwright,
         browser = browser,
         host_browsers = host_browsers,
         browser_path_env = "PLAYWRIGHT_BROWSERS_PATH" in env or "PLAYWRIGHT_BROWSERS_PATH" in env_inherit,
+        base_url = base_url,
+        base_url_env = base_url_env,
+        env_names = env.keys() + env_inherit,
+        baseline_dir = baseline_dir if visual else None,
+        snapshot_dir = snapshot_dir,
+        timeout_seconds = execution_timeout_seconds,
         config = config,
         matching = matching,
         sources = ":" + name + "_sources",
@@ -310,22 +346,39 @@ def browser_test(
         runtime_only = runtime_only,
         target_compatible_with = target_compatible_with,
     )
+    if browser:
+        arch = arch or "x64"
+        if arch not in ["x64", "arm64"]:
+            fail("arch must be x64 or arm64")
+        isolated_browser_test(
+            name = name,
+            gallery = mode == "visual",
+            baseline_dir = baseline_dir if visual else None,
+            capture_manifest = capture_manifest,
+            env = env,
+            args = args,
+            data = data,
+            arch = arch,
+            executor = executor,
+            platform = platform or Label("//internal:linux_" + ("amd64" if arch == "x64" else "arm64")),
+            exec_properties = exec_properties,
+            tags = tags,
+            timeout = timeout,
+            shard_count = shard_count,
+            target_compatible_with = target_compatible_with,
+        )
+        return
+    launcher = Label("//launcher:target")
     common = dict(
         copy_data_to_bin = False,
-        entry_point = Label("//runtime:runner_entry"),
-        data = [":" + name + "_inputs", Label("//runtime:files")] + data,
+        entry_point = Label("//runtime:host_entry"),
+        data = [":" + name + "_inputs", launcher] + data,
         env = env | {
             # Keep module resolution inside runfiles, including when a nested
             # js_binary caller exported a different value.
             "JS_BINARY__PATCH_NODE_FS": "1",
-            "VRT_DESCRIPTOR": "$(rlocationpath :%s_inputs)" % name,
-            "VRT_BASE_URL": base_url or "",
-            "VRT_BASE_URL_ENV": base_url_env or "",
-            "VRT_MODE": mode,
-            "VRT_SNAPSHOT_RELATIVE": (native.package_name() + "/" if native.package_name() else "") + snapshot_dir if snapshot_dir else "",
-            "VRT_BASELINE_RELATIVE": (native.package_name() + "/" if native.package_name() else "") + baseline_dir if visual else "",
-            "VRT_ENV_NAMES": json.encode(env.keys() + env_inherit),
-            "VRT_TIMEOUT_MS": str(execution_timeout_seconds * 1000),
+            "VRT_JOB": "$(rlocationpath :%s_inputs)" % name,
+            "VRT_LAUNCHER": "$(rlocationpath %s)" % launcher,
         },
     )
     browser_env_inherit = [
@@ -333,9 +386,6 @@ def browser_test(
         for key in ["PLAYWRIGHT_BROWSERS_PATH"]
         if not process_owned and not host_browsers and key not in env and key not in env_inherit
     ]
-    if browser:
-        remote_browser_test(name, browser, common["env"], args, tags, timeout, data, target_platform, visual, target_arch, worker_sha256, host_vrt, execution, exec_properties, shard_count, target_compatible_with)
-        return
 
     # A remote executor would receive the caller's inherited values, often
     # credentials, in the action it stores and runs. PLAYWRIGHT_BROWSERS_PATH
@@ -354,7 +404,7 @@ def browser_test(
         patch_node_fs = True,
         args = args,
         env_inherit = browser_env_inherit + env_inherit,
-        tags = ["browser_process_test" if process_owned else "visual_test" if visual else "component_browser_test" if component else "e2e_test"] + tags + host_tags,
+        tags = [{"component": "component_browser_test", "e2e": "e2e_test", "process": "browser_process_test"}[mode]] + tags + host_tags,
         timeout = timeout,
         shard_count = shard_count,
         exec_properties = exec_properties,
@@ -363,4 +413,4 @@ def browser_test(
     )
 
     if snapshot_dir:
-        snapshot_update(name, snapshot_dir, common, args, tags)
+        snapshot_update(name, snapshot_dir, common, args, tags, target_compatible_with)

@@ -8,14 +8,21 @@ _MULTICALL_COMMANDS = ["cat", "date", "dirname", "find", "grep", "ln", "mkdir", 
 
 def _linux_impl(settings, attr):
     return {
-        "//command_line_option:platforms": [str(Label("@llvm//platforms:linux_" + ("aarch64" if attr.target_arch == "arm64" else "x86_64") + "_musl"))],
+        "//command_line_option:compilation_mode": "opt",
+        "//command_line_option:platforms": [str(Label("@rules_rs//rs/platforms:%s-unknown-linux-musl" % ("aarch64" if attr.target_arch == "arm64" else "x86_64")))],
         "//command_line_option:extra_toolchains": [str(Label("@llvm//toolchain:all"))] + settings["//command_line_option:extra_toolchains"],
     }
 
+# Every static Linux program, including the Rust launcher, shares this transition
+# so that browser tests add one build configuration rather than one per tool.
 linux_tools = transition(
     implementation = _linux_impl,
     inputs = ["//command_line_option:extra_toolchains"],
-    outputs = ["//command_line_option:platforms", "//command_line_option:extra_toolchains"],
+    outputs = [
+        "//command_line_option:compilation_mode",
+        "//command_line_option:extra_toolchains",
+        "//command_line_option:platforms",
+    ],
 )
 
 def _tools_impl(ctx):
@@ -39,13 +46,8 @@ def _tools_impl(ctx):
     runfiles = ctx.runfiles(transitive_files = files)
     return [
         DefaultInfo(files = files, runfiles = runfiles),
+        OutputGroupInfo(toybox = depset([ctx.executable.toybox])),
         TestToolsInfo(shell_setup = setup),
-        platform_common.ToolchainInfo(
-            arch = ctx.attr.target_arch,
-            shell_setup = setup,
-            files = files,
-            runfiles = runfiles,
-        ),
     ]
 
 test_tools = rule(
@@ -57,29 +59,6 @@ test_tools = rule(
         target_arch = attr.string(default = "x64", values = ["x64", "arm64"]),
         magic = attr.label(allow_single_file = True, mandatory = True),
     ),
-)
-
-# Bash runfiles needs a few Unix commands even before it can locate user files.
-# Keep capture bootstrap independent of the larger native-test tool bundle.
-def _runfiles_tools_impl(ctx):
-    files = depset([ctx.executable.toybox])
-    return [
-        DefaultInfo(files = files),
-        platform_common.ToolchainInfo(
-            arch = ctx.attr.target_arch,
-            toybox = ctx.executable.toybox,
-            files = files,
-        ),
-    ]
-
-runfiles_tools = rule(
-    implementation = _runfiles_tools_impl,
-    cfg = linux_tools,
-    attrs = {
-        "target_arch": attr.string(default = "x64", values = ["x64", "arm64"]),
-        "toybox": attr.label(executable = True, cfg = "target", mandatory = True),
-        "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),
-    },
 )
 
 def _shell_path_impl(ctx):

@@ -1,6 +1,6 @@
 load("@aspect_rules_js//js:defs.bzl", "js_test")
 load("//tools:typescript.bzl", "tool_sources")
-load(":defs.bzl", "runfiles_tools", "shell_path", "test_tools")
+load(":defs.bzl", "shell_path", "test_tools")
 
 tool_sources(deps = [
     "//:node_modules/@bazel/runfiles",
@@ -88,58 +88,3 @@ config_setting(
     ],
     visibility = ["//visibility:public"],
 )
-
-[
-    runfiles_tools(
-        name = "runfiles_tools" if arch == "x64" else "runfiles_tools_arm64",
-        target_arch = arch,
-        toybox = "@test_tools_toybox//:toybox",
-        visibility = ["//:__subpackages__"],
-    )
-    for arch in [
-        "x64",
-        "arm64",
-    ]
-]
-
-toolchain_type(
-    name = "test_tools_toolchain_type",
-    visibility = ["//visibility:public"],
-)
-
-toolchain_type(
-    name = "runfiles_tools_toolchain_type",
-    visibility = ["//visibility:public"],
-)
-
-[
-    toolchain(
-        name = "test_tools_linux_" + cpu,
-        exec_compatible_with = [
-            "@platforms//os:linux",
-            "@platforms//cpu:" + cpu,
-        ],
-        toolchain = target,
-        toolchain_type = ":test_tools_toolchain_type",
-    )
-    for cpu, target in [
-        ("x86_64", ":tools"),
-        ("arm64", ":tools_arm64"),
-    ]
-]
-
-[
-    toolchain(
-        name = "runfiles_tools_linux_" + cpu,
-        exec_compatible_with = [
-            "@platforms//os:linux",
-            "@platforms//cpu:" + cpu,
-        ],
-        toolchain = target,
-        toolchain_type = ":runfiles_tools_toolchain_type",
-    )
-    for cpu, target in [
-        ("x86_64", ":runfiles_tools"),
-        ("arm64", ":runfiles_tools_arm64"),
-    ]
-]
