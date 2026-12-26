@@ -28,7 +28,7 @@ jobs:
             common --downloader_config=${{ github.workspace }}/.github/bazel-downloader.config
           bazelisk-cache: true
           repository-cache: true
-      # Same binary and modes as AGI, so shared Starlark round-trips byte-for-byte.
+      # Pinned binary and modes keep Starlark formatting reproducible.
       - name: Check Starlark formatting
         run: |
           bazelisk run //tests/format:buildifier
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24.22.3'
-      # Same version and options as AGI, so shared sources round-trip byte-for-byte.
+      # The version pinned in package.json keeps formatting reproducible.
       - name: Check formatting
         run: |
           version=$(node -p 'require("./package.json").devDependencies.oxfmt')

@@ -15,7 +15,7 @@ reapers fail without being stopped. See [setup](docs/api.md#vrt-image-manifest-a
 version-matched browser and supply `PLAYWRIGHT_BROWSERS_PATH` before upgrading.
 Remove their `network_origins`, `network_origins_env`, and `use.connectOptions`;
 host browsers use host networking. Only VRT retains Testcontainers and image
-requirements. See [migration guidance for AGI and FormatJS](docs/host-browsers.md).
+requirements. See [consumer migration guidance](docs/host-browsers.md).
 
 ### Breaking compatibility: Playwright suite selection
 
@@ -37,8 +37,8 @@ Bazel targets for independent suites and suite-owned fixtures for setup; see
 ## 3.11.0 (2026-12-07)
 
 ## What's Changed
-* chore: format Starlark with AGI's buildifier settings by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/157
-* chore: format sources with AGI's oxfmt settings by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/159
+* chore: format Starlark with shared buildifier settings by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/157
+* chore: format sources with shared oxfmt settings by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/159
 * test: split credential-bearing URLs in fixtures by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/160
 * test: allow cold local browser runtime downloads by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/161
 * ci: prefer responsive official Ubuntu mirrors by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/162
