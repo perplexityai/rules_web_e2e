@@ -26,15 +26,15 @@ _snapshot_update_config = rule(
     },
 )
 
-def snapshot_update(name, snapshot_dir, common, args, tags):
+def snapshot_update(name, snapshot_dir, common, args, tags, target_compatible_with = []):
     # Only the invoking module's sources are writable; dependency repositories are read-only.
     if native.repo_name() != "":
         return
     manual_tags = [tag for tag in tags if tag == "manual"]
     runner = name + "_snapshot_runner"
-    js_binary(name = runner, patch_node_fs = False, tags = manual_tags, **common)
+    js_binary(name = runner, patch_node_fs = False, tags = manual_tags, target_compatible_with = target_compatible_with, **common)
     config = name + "_snapshot_config"
-    _snapshot_update_config(name = config, args = args, tags = manual_tags)
+    _snapshot_update_config(name = config, args = args, tags = manual_tags, target_compatible_with = target_compatible_with)
     relative = (native.package_name() + "/" if native.package_name() else "") + snapshot_dir
     js_binary(
         name = name + ".update",
@@ -50,16 +50,17 @@ def snapshot_update(name, snapshot_dir, common, args, tags):
             "VRT_SNAPSHOT_RELATIVE": relative,
         },
         tags = tags,
+        target_compatible_with = target_compatible_with,
     )
 
-def source_update(name, capture, directory, destination, visual = False, tags = [], tree = None):
+def source_update(name, capture, directory, destination, visual = False, tags = [], tree = None, target_compatible_with = []):
     """Use one guarded bazel-lib writer for VRT source updates."""
 
     # Only the invoking module's sources are writable; dependency repositories are read-only.
     if native.repo_name() != "":
         return
     if tree == None:
-        directory_path(name = name + "_snapshot_tree", directory = ":" + capture, path = directory, tags = ["manual"])
+        directory_path(name = name + "_snapshot_tree", directory = ":" + capture, path = directory, tags = ["manual"], target_compatible_with = target_compatible_with)
         tree = ":" + name + "_snapshot_tree"
     writer = name + "_snapshot_write"
     write_source_files(
@@ -68,17 +69,19 @@ def source_update(name, capture, directory, destination, visual = False, tags = 
         diff_test = False,
         check_that_out_file_exists = False,
         tags = ["manual"],
+        target_compatible_with = target_compatible_with,
         visibility = ["//visibility:private"],
     )
     relative = (native.package_name() + "/" if native.package_name() else "") + destination
     js_binary(
         name = name + ".update",
         entry_point = Label("//runtime:snapshot_result_entry"),
-        data = [":" + capture, ":" + writer, Label("//runtime:remote_result_files")],
+        data = [":" + capture, ":" + writer, Label("//runtime:capture_result_files")],
         env = {
             "VRT_RESULT": "$(rlocationpath :%s)" % capture,
             "VRT_SNAPSHOT_WRITER": "$(rlocationpath :%s)" % writer,
             "VRT_BASELINE_RELATIVE" if visual else "VRT_SNAPSHOT_RELATIVE": relative,
         },
         tags = ["manual"] + tags,
+        target_compatible_with = target_compatible_with,
     )

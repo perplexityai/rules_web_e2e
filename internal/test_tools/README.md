@@ -8,7 +8,7 @@ Its utilities declared test runfiles, built for Linux x86-64 or ARM64 with herme
 - Info-ZIP: packaging undeclared test outputs.
 
 All three executables static.
-Launcher calls their runfile paths directly through `BASH_ENV` functions and sets `MAGIC` to declared database.
+The test's `BASH_ENV` file calls their runfile paths directly through functions and sets `MAGIC` to declared database.
 actiond still supplies pinned static Bash requested by `requires-bash`.
 Browser libraries and fonts remain separate, caller-selectable runtime inputs.
 
@@ -32,7 +32,3 @@ These compatibility/build fixes can be upstreamed, after which patched repositor
 `bazel test //internal/test_tools:elf_x64_test //internal/test_tools:elf_arm64_test` checks both bundles' CPU type and static linkage.
 `bazel test //internal/test_tools:tools_test` checks amd64 launcher's actual command flags with empty PATH, including process groups, symlinks, MIME detection, and ZIP output.
 Actiond integration suite exercises actual Bazel test launcher, retries, cancellation, and browser execution.
-
-Capture launcher uses standard Bash runfiles library.
-Separate `runfiles_tools` bundle supplies only Toybox for library commands; capture does not need ZIP or libmagic.
-Bootstrap resolves the declared runfiles library (`bazel_tools/tools/bash/runfiles/runfiles.bash`) and `toybox` through `RUNFILES_DIR` (`TEST_SRCDIR` or `$0.runfiles`), then uses `rlocation` for browser runtime, bootstrap module, and job descriptor.

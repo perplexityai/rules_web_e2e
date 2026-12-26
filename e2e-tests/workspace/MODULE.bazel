@@ -9,6 +9,14 @@ local_path_override(
     path = "../..",
 )
 
+# Browser targets run on the first platform here that matches them.
+register_toolchains("@rules_web_e2e//execution:all")
+
+register_execution_platforms(
+    "@rules_web_e2e//execution:actiond_linux_amd64",
+    "@rules_web_e2e//execution:local_host",
+)
+
 bazel_dep(name = "aspect_rules_js", version = "3.4.1")
 
 npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm")

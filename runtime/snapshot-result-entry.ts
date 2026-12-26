@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { baselineDestination, withBaselineUpdate } from './baselines.js';
-import { consumeRemoteResult } from './remote-result.js';
+import { applyCapture } from './capture-result.js';
 
 function required(name: string) {
   const value = process.env[name];
@@ -29,15 +29,11 @@ try {
     if (writer.status !== 0) throw new Error(`Snapshot writer failed: ${writer.status}`);
   };
   if (process.env.VRT_BASELINE_RELATIVE) {
-    process.exitCode = consumeRemoteResult(result, {
-      update: {
-        workspace,
-        baselineRelative: process.env.VRT_BASELINE_RELATIVE,
-        write,
-      },
+    applyCapture(result, {
+      workspace,
+      baselineRelative: process.env.VRT_BASELINE_RELATIVE,
+      write,
     });
-    if (process.exitCode)
-      console.error(`Browser capture failed; reports: ${path.join(result, 'artifacts')}`);
   } else {
     const before = JSON.parse(
       fs.readFileSync(path.join(result, 'baseline-before.json'), 'utf8'),

@@ -7,6 +7,7 @@ const output = process.env.TEST_UNDECLARED_OUTPUTS_DIR!
 delete process.env.NODE_OPTIONS
 setInterval(() => {
   if (!fs.existsSync(path.join(output, 'deadline-ready.png'))) return
-  fs.writeFileSync(path.join(output, 'runner-stalled'), 'event loop blocked\n')
+  // A failed capture may not return its outputs, so report through the log.
+  fs.writeSync(2, 'event loop blocked\n')
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0)
 }, 20)

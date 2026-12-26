@@ -12,8 +12,8 @@ load("@rules_web_e2e//playwright:defs.bzl", "playwright_runtime")
 load("@rules_web_e2e//vrt:defs.bzl", "component_visual_test", "visual_test")
 
 _TARGET_ARCH = "x64"
-_EXECUTION = "actiond"
-_INTERACTION_ARCH = _TARGET_ARCH if _EXECUTION == "local" else "x64"
+_EXECUTOR = "actiond"
+_INTERACTION_ARCH = _TARGET_ARCH if _EXECUTOR == "local" else "x64"
 
 npm_link_all_packages(name = "node_modules")
 
@@ -160,29 +160,29 @@ js_library(
     deps = [":typecheck_project"],
 )
 web_e2e_test(
-    target_arch = _INTERACTION_ARCH,
+    arch = _INTERACTION_ARCH,
     playwright = ":playwright",
     name = "actiond_rerun_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_rerun_specs",
 )
 web_e2e_test(
-    target_arch = _INTERACTION_ARCH,
+    arch = _INTERACTION_ARCH,
     playwright = ":playwright",
     name = "actiond_e2e_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":native_specs",
 )
 component_browser_test(
-    target_arch = _INTERACTION_ARCH,
+    arch = _INTERACTION_ARCH,
     playwright = ":playwright",
     name = "actiond_component_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     shell = ":component_shell",
     tests = ":component_specs",
 )
@@ -192,11 +192,11 @@ js_library(
     deps = [":typecheck_project"],
 )
 web_e2e_test(
-    target_arch = _INTERACTION_ARCH,
+    arch = _INTERACTION_ARCH,
     playwright = ":playwright",
     name = "actiond_browser_isolation_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_browser_isolation_specs",
     data = [":actiond_fixture_server", "package.json"],
@@ -211,11 +211,11 @@ js_library(
     deps = [":typecheck_project"],
 )
 web_e2e_test(
-    target_arch = _INTERACTION_ARCH,
+    arch = _INTERACTION_ARCH,
     playwright = ":playwright",
     name = "actiond_browser_failure_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_browser_failure_specs",
 )
@@ -236,20 +236,10 @@ browser_runtime(
 )
 visual_test(
     playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
-    name = "actiond_local_rejection_test",
-    browser = ":actiond_browser",
-    execution = _EXECUTION,
-    config = ":native_config",
-    tests = ":native_visual_specs",
-    baseline_dir = "__actiond_local_rejection__",
-)
-visual_test(
-    playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     name = "actiond_native_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":native_visual_specs",
     data = [":actiond_fixture_server"],
@@ -259,11 +249,11 @@ visual_test(
 )
 component_visual_test(
     playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     name = "actiond_gallery_test",
     capture_manifest = "gallery-captures.json",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     shell = ":component_shell",
     matching = {"threshold": "0.1", "maxDiffPixels": "0"},
     baseline_dir = "__actiond_gallery__",
@@ -281,10 +271,10 @@ js_library(
 )
 visual_test(
     playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     name = "actiond_isolation_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_isolation_specs",
     baseline_dir = "__actiond_isolation__",
@@ -293,10 +283,10 @@ visual_test(
 )
 visual_test(
     playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     name = "actiond_failure_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_failure_specs",
     baseline_dir = "__actiond_failed__",
@@ -304,10 +294,10 @@ visual_test(
 )
 visual_test(
     playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     name = "actiond_timeout_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_failure_specs",
     baseline_dir = "__actiond_timeout__",
@@ -316,10 +306,10 @@ visual_test(
 )
 visual_test(
     playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     name = "actiond_cancel_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_failure_specs",
     baseline_dir = "__actiond_cancel__",
@@ -353,9 +343,9 @@ web_e2e_test(
 )
 visual_test(
     name = "actiond_package_test",
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     tests = ":package_specs",
     server = ":npm_server",
     playwright = ":playwright",
@@ -380,10 +370,10 @@ js_library(
 )
 web_e2e_test(
     playwright = ":playwright",
-    target_arch = _INTERACTION_ARCH,
+    arch = _INTERACTION_ARCH,
     name = "actiond_capacity_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_capacity_specs",
 )
@@ -395,10 +385,10 @@ js_library(
 )
 visual_test(
     playwright = ":playwright",
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     name = "actiond_deadline_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_deadline_specs",
     baseline_dir = "__actiond_deadline__",
@@ -452,20 +442,20 @@ js_library(
 )
 web_e2e_test(
     playwright = ":playwright",
-    target_arch = _INTERACTION_ARCH,
+    arch = _INTERACTION_ARCH,
     name = "actiond_video_test",
     browser = ":actiond_video_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_video_specs",
 )
 
 web_e2e_test(
     playwright = ":playwright",
-    target_arch = _INTERACTION_ARCH,
+    arch = _INTERACTION_ARCH,
     name = "actiond_missing_ffmpeg_test",
     browser = ":actiond_browser",
-    execution = _EXECUTION,
+    executor = "@rules_web_e2e//execution:" + _EXECUTOR,
     config = ":native_config",
     tests = ":actiond_video_specs",
 )
@@ -509,8 +499,8 @@ browser_runtime(
 web_e2e_test(
     playwright = ":playwright",
     name = "local_missing_library_test",
-    target_arch = _TARGET_ARCH,
-    execution = "local",
+    arch = _TARGET_ARCH,
+    executor = "@rules_web_e2e//execution:local",
     browser = ":local_missing_library_browser",
     config = ":native_config",
     tests = ":native_specs",
@@ -522,9 +512,9 @@ _LOCAL_CACHE_INPUT = "original"
 
 visual_test(
     name = "local_cached_test",
-    execution = "local",
+    executor = "@rules_web_e2e//execution:local",
     exec_properties = {"test-cache-partition": _LOCAL_CACHE_PLATFORM} if _LOCAL_CACHE_PLATFORM else {},
-    target_arch = _TARGET_ARCH,
+    arch = _TARGET_ARCH,
     browser = ":actiond_browser",
     playwright = ":playwright",
     config = ":native_config",

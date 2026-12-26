@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { bazel, files, json, nonempty, outputFiles, run, text } from './harness.ts';
+import { bazel, files, nonempty, outputFiles, run, text } from './harness.ts';
 
 const work = path.resolve(process.argv[2]);
 const arch = process.env.ACTIOND_ARCH || 'x64';
@@ -43,19 +43,21 @@ if (process.env.RULES_WEB_E2E_BAZELRC)
   command.push(`--bazelrc=${process.env.RULES_WEB_E2E_BAZELRC}`);
 if (arch === 'arm64')
   flags.push(
-    '--extra_execution_platforms=@platforms//host:host,@rules_web_e2e//internal:linux_arm64',
+    '--extra_execution_platforms=@platforms//host:host,@rules_web_e2e//execution:actiond_linux_arm64',
   );
 const uncached = ['--remote_accept_cached=false', '--nocache_test_results'];
 const test = (...targets: string[]) =>
   run([...command, 'test', ...targets, ...flags, '--test_output=errors']);
-const capture = (name: string, fail = false) =>
-  run([...command, 'run', `//:${name}.update`, ...flags], { fail });
-const result = (name: string, mode = 'capture') => {
-  const directory = `bazel-bin/${name}_${mode}.results`;
-  const status = json(`${directory}/result.json`);
-  assert.equal(status.mode, mode);
-  assert.notEqual(status.exitCode, 0, JSON.stringify(status));
-  return directory;
+const capture = (name: string) => run([...command, 'run', `//:${name}.update`, ...flags]);
+// A failed capture fails its build action, so its evidence is in the build log.
+const captureFailure = (name: string, options: string[] = [], timeout = 600_000) => {
+  const log = run([...command, 'run', `//:${name}.update`, ...flags, ...options], {
+    fail: true,
+    stdio: 'pipe',
+    timeout,
+  });
+  fs.writeFileSync(`${work}/results/${name}-capture.log`, log);
+  return log;
 };
 // Bazel can retain old single-run logs when a later invocation uses runs_per_test.
 const ids = (name: string, repeated = false) =>
@@ -168,13 +170,7 @@ async function cancelCapture(original: Buffer) {
   // Cold toolchain compilation is not part of the cancellation deadline.
   // Use the same binary and flags as the process we will interrupt.
   const cancelFlags = [...flags, '--progress_report_interval=1', '--curses=no', '--color=no'];
-  run([
-    binary,
-    ...command.slice(1),
-    'build',
-    '//:actiond_cancel_test_capture_launcher',
-    ...cancelFlags,
-  ]);
+  run([binary, ...command.slice(1), 'build', '//:actiond_cancel_test_runner', ...cancelFlags]);
   const log = `${work}/results/cancellation.log`;
   const fd = fs.openSync(log, 'w');
   const child = spawn(
@@ -192,7 +188,7 @@ async function cancelCapture(original: Buffer) {
   const running = () => child.exitCode === null && child.signalCode === null;
   try {
     const deadline = Date.now() + 90_000;
-    while (!text(log).includes('VrtCapture actiond_cancel_test_capture.results')) {
+    while (!text(log).includes('Capturing //:actiond_cancel_test_capture')) {
       assert(running() && Date.now() < deadline, `Capture was not dispatched: ${text(log)}`);
       await sleep(200);
     }
@@ -217,22 +213,6 @@ async function cancelCapture(original: Buffer) {
 }
 
 try {
-  if (arch === 'x64' && !local) {
-    const log = run(
-      [
-        ...command,
-        'build',
-        '//:actiond_local_rejection_test_capture',
-        '--remote_executor=',
-        '--remote_cache=',
-        '--disk_cache=',
-        '--spawn_strategy=sandboxed,local',
-      ],
-      { fail: true, stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-    fs.writeFileSync(`${work}/results/local-rejection.log`, log);
-    assert(log.includes("VRT requires actiond's pinned glibc/Bash runtime"), log);
-  }
   if (arch === 'x64' || local) {
     const targets = [
       '//:actiond_e2e_test',
@@ -377,41 +357,29 @@ try {
   }
   const original = fs.readFileSync('__actiond_native__/saved.png');
   // Empty, failed, and timed-out captures must all preserve source references.
-  for (const [name, directory] of [
-    ['actiond_isolation_test', '__actiond_isolation__'],
-    ['actiond_failure_test', '__actiond_failed__'],
-    ['actiond_timeout_test', '__actiond_timeout__'],
-  ]) {
+  for (const [name, directory, reason] of [
+    ['actiond_isolation_test', '__actiond_isolation__', /Capture produced no screenshots/],
+    ['actiond_failure_test', '__actiond_failed__', /Intentional failure after screenshot capture/],
+    ['actiond_timeout_test', '__actiond_timeout__', /exceeded its 8s execution timeout/],
+  ] as const) {
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(`${directory}/keep.png`, original);
-    capture(name, true);
+    assert.match(captureFailure(name), reason);
+    assert.deepEqual(fs.readdirSync(directory), ['keep.png']);
     assert.deepEqual(fs.readFileSync(`${directory}/keep.png`), original);
-    const output = result(name);
-    if (name !== 'actiond_isolation_test') nonempty(`${output}/artifacts/reference/partial.png`);
-    if (name === 'actiond_failure_test') {
-      assert(!fs.existsSync(`${directory}/partial.png`));
-      nonempty(`${output}/artifacts/junit.xml`);
-    }
   }
   // Freeze the runner's event loop; an independent watchdog bounds this probe.
   fs.mkdirSync('__actiond_deadline__', { recursive: true });
   fs.writeFileSync('__actiond_deadline__/keep.png', original);
   const started = Date.now();
-  run(
-    [
-      ...command,
-      'run',
-      '//:actiond_deadline_test.update',
-      ...flags,
-      '--remote_accept_cached=false',
-    ],
-    { fail: true, timeout: 90_000 },
+  const deadlineLog = captureFailure(
+    'actiond_deadline_test',
+    ['--remote_accept_cached=false'],
+    90_000,
   );
   assert(Date.now() - started < 90_000);
-  const deadlineOutput = result('actiond_deadline_test');
-  nonempty(`${deadlineOutput}/artifacts/deadline-ready.png`);
-  nonempty(`${deadlineOutput}/artifacts/reference/partial.png`);
-  assert.equal(text(`${deadlineOutput}/artifacts/runner-stalled`), 'event loop blocked\n');
+  assert.match(deadlineLog, /event loop blocked/);
+  assert.match(deadlineLog, /exceeded its 15s execution timeout/);
   assert.deepEqual(fs.readdirSync('__actiond_deadline__'), ['keep.png']);
   assert.deepEqual(fs.readFileSync('__actiond_deadline__/keep.png'), original);
   run(

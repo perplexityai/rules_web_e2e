@@ -1,0 +1,71 @@
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load(":static.bzl", "LINUX_CPUS", "static_launcher")
+
+SRCS = [
+    "src/exec.rs",
+    "src/job.rs",
+    "src/launch.rs",
+    "src/libraries.rs",
+    "src/main.rs",
+    "src/merge.rs",
+    "src/namespace.rs",
+    "src/output.rs",
+    "src/pinned.rs",
+    "src/process.rs",
+    "src/run.rs",
+    "src/scratch.rs",
+    "src/selection.rs",
+]
+
+DEPS = [
+    "@rules_web_e2e_crates//:libc",
+    "@rules_web_e2e_crates//:serde",
+    "@rules_web_e2e_crates//:serde_json",
+]
+
+rust_binary(
+    name = "launcher",
+    srcs = SRCS,
+    crate_root = "src/main.rs",
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = DEPS,
+)
+
+rust_test(
+    name = "launcher_test",
+    size = "small",
+    srcs = SRCS + [
+        "src/libraries.test.rs",
+        "src/merge.test.rs",
+        "src/output.test.rs",
+        "src/pinned.test.rs",
+        "src/run.test.rs",
+        "src/selection.test.rs",
+    ],
+    crate_root = "src/main.rs",
+    edition = "2024",
+    deps = DEPS,
+)
+
+[
+    static_launcher(
+        name = "linux_" + arch,
+        binary = ":launcher",
+        target_arch = arch,
+        visibility = ["//visibility:public"],
+    )
+    for arch in LINUX_CPUS
+]
+
+# The launcher for programs on the target platform; only macOS needs a native build.
+alias(
+    name = "target",
+    actual = select({
+        "//internal/test_tools:linux_aarch64": ":linux_arm64",
+        "//internal/test_tools:linux_x86_64": ":linux_x64",
+        "//conditions:default": ":launcher",
+    }),
+    visibility = ["//visibility:public"],
+)

@@ -76,7 +76,7 @@ http_archive(name = "owned_electron", urls = ["https://github.com/electron/elect
       const log = result.stdout + result.stderr;
       if (target.includes('timeout')) {
         assert.equal(result.status, 1, log);
-        assert.match(log, /VRT exceeded its execution timeout/);
+        assert.match(log, /Browser run exceeded its \d+s execution timeout/);
       } else {
         assert.equal(result.status, 0, log);
         assert.match(log, /1 passed/);

@@ -1,12 +1,5 @@
-/** Select an explicitly declared existing endpoint without starting a server. */
-export function remoteAppUrl(env: NodeJS.ProcessEnv): string | undefined {
-  const variable = env.VRT_BASE_URL_ENV || undefined;
-  if (env.VRT_BASE_URL === '' && env.VRT_BASE_URL_ENV === '') return undefined;
-  if (env.VRT_BASE_URL === undefined && variable === undefined) return undefined;
-  if (env.VRT_BASE_URL && variable !== undefined)
-    throw new Error('Specify only one remote application URL source');
-  const value = variable === undefined ? env.VRT_BASE_URL : env[variable];
-  if (!value) throw new Error('The configured remote application URL is empty');
+/** Accept only an explicitly declared HTTP(S) endpoint. */
+export function remoteAppUrl(value: string): string {
   let url: URL;
   try {
     url = new URL(value);

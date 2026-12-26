@@ -1,6 +1,5 @@
 load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_library")
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
-load(":remote.bzl", "linux_platform")
 
 string_setting(
     name = "ui_platform",
@@ -14,14 +13,12 @@ config_setting(
 )
 
 exports_files([
-    "capture-launcher.sh.tpl",
     "ui-config.mjs.tpl",
     "ui-runfiles.mjs.tpl",
     "ui-launcher.mjs.tpl",
     "browser.bzl",
     "snapshots.bzl",
     "matching.bzl",
-    "remote.bzl",
 ])
 
 platform(
@@ -40,11 +37,6 @@ platform(
         "@platforms//cpu:arm64",
     ],
     visibility = ["//visibility:public"],
-)
-
-linux_platform(
-    name = "target_platform",
-    target_compatible_with = ["@platforms//os:linux"],
 )
 
 exports_files(

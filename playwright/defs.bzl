@@ -1,7 +1,7 @@
 """A reusable, version-matched Playwright runtime."""
 
 load("@bazel_lib//lib:paths.bzl", "to_rlocation_path")
-load("//internal:runtime_paths.bzl", "LINUX_LOADERS", "relative_path")
+load(":paths.bzl", "LINUX_LOADERS", "relative_path")
 
 PlaywrightInfo = provider(fields = ["test", "core", "core_file", "version"])
 

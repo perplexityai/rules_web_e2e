@@ -2,19 +2,20 @@
 import fs from 'node:fs';
 
 import { expect, test } from './playwright-test.js';
+import { runContext } from './run-context.js';
 import { validateCaptures } from './visuals.js';
 
-const catalog = process.env.VRT_VISUAL_CATALOG!;
-if (process.env.VRT_DISCOVER === '1') {
+const { catalog, discover } = runContext();
+if (discover) {
   test('discover visual modules', async ({ page, baseURL }) => {
     await page.goto(baseURL!);
     await page.waitForFunction(() => !!window.rulesVisuals);
     const captures = await page.evaluate(() => window.rulesVisuals.captures);
     validateCaptures(captures);
-    fs.writeFileSync(catalog, JSON.stringify(captures));
+    fs.writeFileSync(catalog!, JSON.stringify(captures));
   });
 } else {
-  const captures: unknown = JSON.parse(fs.readFileSync(catalog, 'utf8'));
+  const captures: unknown = JSON.parse(fs.readFileSync(catalog!, 'utf8'));
   validateCaptures(captures);
   let catalogChecked = false;
   for (const visual of captures) {

@@ -34,7 +34,7 @@ export function bazelConfig(endpoint: string) {
     '--remote_upload_local_results=false',
     '--noremote_cache_compression',
     '--remote_download_outputs=all',
-    '--extra_execution_platforms=@rules_web_e2e//internal:linux_amd64',
+    '--extra_execution_platforms=@rules_web_e2e//execution:actiond_linux_amd64',
   ]
     .map((flag) => `build:web-e2e ${flag}\n`)
     .join('');

@@ -9,11 +9,12 @@ tool_sources()
 
 # The static musl toybox the test tools run, for callers that need its
 # commands without building toybox in a second configuration.
-alias(
+filegroup(
     name = "toybox",
-    actual = select({
-        "@platforms//cpu:aarch64": "//internal/test_tools:runfiles_tools_arm64",
-        "@platforms//cpu:x86_64": "//internal/test_tools:runfiles_tools",
+    srcs = select({
+        "@platforms//cpu:aarch64": ["//internal/test_tools:tools_arm64"],
+        "@platforms//cpu:x86_64": ["//internal/test_tools:tools"],
     }),
+    output_group = "toybox",
     visibility = ["//visibility:public"],
 )
