@@ -36,6 +36,7 @@ Register both in `MODULE.bazel` as shown in [executors and platforms](api.md#exe
 Behavior also changes:
 
 - Local execution requires namespaces and has no unrestricted host fallback.
+- As in 3.x, the actiond executor fails without a worker instead of running on the host.
 - A failed capture fails its build action and leaves no results directory.
 - `shard_count` also splits `.update` captures.
 - `network_origins` and `network_origins_env`, which already rejected every value, are removed.
@@ -46,5 +47,5 @@ Behavior also changes:
 [Production KVM CI](../.github/workflows/actiond-production.yaml) exercises public rules, isolation, failure artifacts, deadlines, retries, cancellation, and baseline protection.
 [Apple Silicon evidence](macos-arm64-vrt.md) records local ARM64 VRT; CI cross-build/artifact smoke does not boot the macOS VM.
 
-Cross-architecture pixel equivalence and full AGI/FormatJS CI migrations are not established by repository checks.
+Cross-architecture pixel equivalence and complete downstream CI migrations are not established by repository checks.
 See [consumer migration](host-browsers.md#consumer-migration).

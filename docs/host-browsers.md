@@ -84,7 +84,7 @@ Neither choice provides VRT's controlled OS/fonts rendering environment.
 
 ## Consumer migration
 
-For AGI, keep existing host browser data and `PLAYWRIGHT_BROWSERS_PATH` wiring.
+Keep existing host browser data and `PLAYWRIGHT_BROWSERS_PATH` wiring.
 In shared component/page VRT wrappers, add `browser` pointing to `browser_runtime` built from caller's pinned packages and browser archive.
 Preserve built galleries, custom configs, server executables, `data`, matching, and baseline directories.
 VRT rule expands `$(rootpath ...)` in server environment JSON and configures inputs for Linux amd64.

@@ -24,12 +24,29 @@ use namespace::Processes;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+/// Bazel can still run an action tagged `no-local` locally, so nothing else stops an
+/// ordinary host from producing screenshots under the worker's cache key. The
+/// pinned worker supplies Bash but no `/bin/sh`; ordinary hosts have both.
+#[cfg(target_os = "linux")]
+fn require_worker(root: &Path) -> Result<()> {
+    if root.join("bin/bash").exists() && !root.join("bin/sh").exists() {
+        return Ok(());
+    }
+    Err(
+        "The actiond executor runs browsers only on an actiond worker, and this is an ordinary host. \
+         Set --remote_executor and --strategy=VrtCapture=remote; see docs/actiond.md. \
+         No host fallback is used."
+            .into(),
+    )
+}
+
 #[cfg(target_os = "linux")]
 fn isolate(launch: &Launch, job: &Job) -> Result<()> {
     let required = match job.isolation {
         Isolation::Namespace => true,
         Isolation::Auto => false,
-        Isolation::Host | Isolation::Worker => return Ok(()),
+        Isolation::Worker => return require_worker(Path::new("/")),
+        Isolation::Host => return Ok(()),
     };
     let (Some(browser), Some(bwrap)) = (&job.browser, &job.bwrap) else {
         return Err("Isolated browser jobs need a declared browser and Bubblewrap".into());
@@ -117,3 +134,7 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "main.test.rs"]
+mod tests;

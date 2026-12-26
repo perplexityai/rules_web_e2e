@@ -50,7 +50,7 @@ pub enum Isolation {
     Namespace,
     /// Prefer namespaces, else run Node on the worker's glibc and Chromium on the runtime's.
     Auto,
-    /// The executor is already a closed root. Its glibc runs Node; Chromium keeps the runtime's.
+    /// The executor is already a closed root; fail on an ordinary host. Its glibc runs Node; Chromium keeps the runtime's.
     Worker,
 }
 

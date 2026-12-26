@@ -70,7 +70,8 @@ Validated CI worker uses 6 GiB RAM for at most two concurrent actions; size work
 MacOS native VM backend passed local ARM64 VRT suite; CI still uses Linux amd64.
 Keep VRT's explicit remote strategies and local fallback disabled.
 The pinned worker supplies `/bin/bash` but no `/bin/sh`.
-The launcher trusts the worker to provide a closed root and does not check it, so changing workers requires revalidating the execution contract.
+The launcher checks for that layout and fails on any other host, even when a strategy override lets Bazel run the action locally.
+It does not verify the rest of the closed root, so changing workers requires revalidating the execution contract.
 
 ```sh
 bazel test --config=vrt //path:visual_test

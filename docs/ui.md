@@ -63,5 +63,5 @@ Unrelated tests in a mixed `test_suite` are skipped; each top-level selection mu
 Component, visual, and process-owned suites require different runtime contracts and are rejected.
 
 On Linux without `DISPLAY` or `WAYLAND_DISPLAY`, the launcher serves the UI on loopback and prints its URL instead of opening a headed browser.
-Forward that port from your devbox and open it locally.
+Forward that port from the remote machine and open it locally.
 Explicit `--ui-host` and `--ui-port` options override the default.

@@ -38,6 +38,7 @@ rust_test(
     size = "small",
     srcs = SRCS + [
         "src/libraries.test.rs",
+        "src/main.test.rs",
         "src/merge.test.rs",
         "src/output.test.rs",
         "src/pinned.test.rs",
