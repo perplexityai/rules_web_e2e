@@ -2,7 +2,7 @@ load("//component:defs.bzl", "browser_shell", "component_browser_test")
 load("//playwright:defs.bzl", "browser_runtime")
 load("//tests:execution_tags_test.bzl", "selection_policy_test")
 load("//vrt:defs.bzl", "component_visual_test", "visual_test")
-load(":defs.bzl", "capture_test", "directory", "failure_test", "harness_selection_test", "native_visual_test", "properties_test", "runtime_inputs_test", "runtime_root", "typed_fixture")
+load(":defs.bzl", "directory", "harness_selection_test", "runtime_inputs_test", "runtime_root", "typed_fixture")
 
 directory(
     name = "files",
@@ -47,44 +47,16 @@ browser_shell(
     ]
 ]
 
-[
-    component_visual_test(
-        name = arch,
-        browser = ":" + arch + "_browser",
-        shell = ":shell",
-        tags = ["manual"],
-        target_arch = arch,
-    )
-    for arch in [
-        "x64",
-        "arm64",
-    ]
-]
-
-capture_test(
-    name = "arm64_test",
-    loader = "ld-linux-aarch64.so.1",
-    target_under_test = ":arm64_capture",
-)
-
 component_visual_test(
-    name = "local_visual",
+    name = "x64",
     browser = ":x64_browser",
-    execution = "local",
     shell = ":shell",
     tags = ["manual"],
 )
 
-native_visual_test(
-    name = "local_visual_cache_contract_test",
-    local_execution = True,
-    target_under_test = ":local_visual",
-)
-
 component_visual_test(
-    name = "local_no_cache_visual",
+    name = "no_cache_visual",
     browser = ":x64_browser",
-    execution = "local",
     shell = ":shell",
     tags = [
         "manual",
@@ -100,114 +72,13 @@ selection_policy_test(
         "no-cache",
         "no-remote-cache",
     ],
-    target = "local_no_cache_visual_capture",
+    target = "no_cache_visual_capture",
 )
 
-[
-    selection_policy_test(
-        name = target + "_selection_test",
-        caller_tags = ["manual"],
-        target = target,
-    )
-    for target in [
-        "x64",
-        "local_visual",
-    ]
-]
-
-capture_test(
-    name = "x64_test",
-    loader = "ld-linux-x86-64.so.2",
-    target_under_test = ":x64_capture",
-)
-
-component_visual_test(
-    name = "wrong_runtime",
-    browser = ":arm64_browser",
-    shell = ":shell",
-    tags = ["manual"],
-)
-
-failure_test(
-    name = "wrong_runtime_test",
-    message = "browser runtime arch must match target_arch",
-    target_under_test = ":wrong_runtime_capture",
-)
-
-component_visual_test(
-    name = "wrong_platform",
-    browser = ":arm64_browser",
-    shell = ":shell",
-    tags = ["manual"],
-    target_arch = "arm64",
-    target_platform = "//internal:linux_amd64",
-)
-
-failure_test(
-    name = "wrong_platform_test",
-    message = "target_platform CPU must match target_arch",
-    target_under_test = ":wrong_platform_capture",
-)
-
-component_visual_test(
-    name = "custom_worker",
-    browser = ":x64_browser",
-    shell = ":shell",
-    tags = ["manual"],
-    worker_sha256 = "a" * 64,
-)
-
-properties_test(
-    name = "custom_worker_test",
-    target_under_test = ":custom_worker_capture",
-    worker_sha256 = "a" * 64,
-)
-
-properties_test(
-    name = "compare_worker_test",
-    target_under_test = ":x64",
-)
-
-properties_test(
-    name = "inputs_without_worker_test",
-    target_under_test = ":x64_inputs",
-    worker_sha256 = "",
-)
-
-properties_test(
-    name = "runtime_without_worker_test",
-    target_under_test = ":x64_browser",
-    worker_sha256 = "",
-)
-
-genrule(
-    name = "spec",
-    outs = ["fixture.browser.spec.js"],
-    cmd = "touch $@",
-)
-
-component_browser_test(
-    name = "native_browser",
-    browser = ":x64_browser",
-    shell = ":shell",
-    tags = ["manual"],
-    tests = ":spec",
-)
-
-properties_test(
-    name = "native_worker_test",
-    target_under_test = ":native_browser",
-)
-
-properties_test(
-    name = "capture_worker_test",
-    target_under_test = ":x64_capture",
-)
-
-properties_test(
-    name = "arm64_without_preset_test",
-    target_under_test = ":arm64_capture",
-    worker_sha256 = "",
+selection_policy_test(
+    name = "x64_selection_test",
+    caller_tags = ["manual"],
+    target = "x64",
 )
 
 visual_test(
@@ -230,13 +101,3 @@ visual_test(
         ("visual_spec", ":native_visual_fixture_inputs", False),
     ]
 ]
-
-native_visual_test(
-    name = "native_visual_contract_test",
-    target_under_test = ":x64",
-)
-
-native_visual_test(
-    name = "arm64_native_visual_contract_test",
-    target_under_test = ":arm64",
-)

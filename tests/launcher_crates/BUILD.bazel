@@ -1,0 +1,19 @@
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+exports_files([
+    "Cargo.lock",
+    "Cargo.toml",
+])
+
+# Proves the Rust toolchain and locked crates work on each host.
+rust_test(
+    name = "crates_test",
+    size = "small",
+    srcs = ["crates_test.rs"],
+    edition = "2024",
+    deps = [
+        "@rules_web_e2e_crates//:libc",
+        "@rules_web_e2e_crates//:serde",
+        "@rules_web_e2e_crates//:serde_json",
+    ],
+)
