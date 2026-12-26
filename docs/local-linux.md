@@ -1,12 +1,12 @@
 # Local Linux browser execution
 
-Use `execution = "local"` with a declared Linux browser on `web_e2e_test`, `component_browser_test`, `visual_test`, or `component_visual_test`:
+Use the `local` executor with a declared Linux browser on `web_e2e_test`, `component_browser_test`, `visual_test`, or `component_visual_test`:
 
 ```starlark
 web_e2e_test(
     name = "browser_test",
     browser = "@web_browser//:browser",
-    execution = "local",
+    executor = "@rules_web_e2e//execution:local",
     tests = ":specs",
     shell = ":app_shell",
 )
@@ -14,13 +14,13 @@ web_e2e_test(
 
 Run with ordinary `bazel test`.
 Visual targets keep their `.update` command.
-The default remains `execution = "actiond"`.
+Register `@rules_web_e2e//execution:all` toolchains and the `@rules_web_e2e//execution:local_host` platform first; see [executors and platforms](api.md#executors-and-platforms).
+If `local_host` is the only browser platform you register, `executor` is optional.
 Host browser tests without `browser` keep their existing behavior.
-`host_vrt` cannot combine with local execution.
 
 ## Requirements
 
-Linux x64 or ARM64 host, matching `target_arch`.
+Linux x64 or ARM64 host, matching `arch`.
 Unprivileged user, mount, PID, and network namespaces must be available.
 Chromium also uses a nested namespace sandbox.
 No KVM, Docker daemon, system Chromium, or system Bubblewrap needed.
@@ -38,8 +38,7 @@ CI enables user namespaces only on its disposable hosted workers.
 ## What runs
 
 Bazel builds static Bubblewrap from its registry module using the existing LLVM musl toolchain.
-Bazel also declares each input mount and runfiles alias.
-The launcher uses standard Bash runfiles and declared static lookup utilities.
+Bazel also declares each input in a job file, which the static launcher mounts read-only.
 It performs no recursive discovery, package repair, or runtime copying.
 
 Bubblewrap creates an empty filesystem with read-only declared inputs, bundled libraries and fonts, private `/proc`, minimal `/dev`, scratch, and writable test outputs.
@@ -49,7 +48,7 @@ Chromium's own sandbox stays enabled by default.
 Bazel collects exit status, JUnit, screenshots, diffs, traces, and videos as usual.
 
 This controls browser userspace, not a whole OS.
-The host kernel, CPU, Bazel, and initial host Bash remain environmental dependencies.
+The host kernel, CPU, Bazel, and the Bash that runs its test wrapper remain environmental dependencies.
 The process environment is cleared before entering the namespace.
 UID/GID are 1000 and hostname is `bazel-browser`, independent of the host user.
 Declared hosts and NSS files resolve `localhost` and `bazel-browser` to loopback without host DNS.
@@ -66,7 +65,7 @@ Deterministic suites on a controlled CI worker pool need no cache-specific attri
 visual_test(
     name = "visuals",
     browser = "@web_browser//:browser",
-    execution = "local",
+    executor = "@rules_web_e2e//execution:local",
     tests = ":compiled_visual_specs",
     config = ":config",
     baseline_dir = "__screenshots__",
@@ -88,7 +87,7 @@ Callers can use `no-cache` or `no-remote-cache` tags to restrict result reuse; c
 Use standard Bazel cache configuration; there is no separate browser cache or rule-level cache opt-in.
 
 Private PID namespaces and Bubblewrap's parent-death handling bound descendants when Bazel cancels or times out.
-The existing runner watchdog also bounds stalled capture jobs.
+The launcher also enforces a deadline on capture jobs.
 Failed, empty, timed-out, and cancelled captures preserve source baselines.
 Update commands apply successful captures only.
 

@@ -81,7 +81,7 @@ See [worker options and CI buckets](worker-preset.md).
 Custom runtimes can use supported worker supervisor; custom workers can use runtime preset.
 Isolated tests use declared inputs and loopback-only networking.
 Live-service checks use host tests.
-`host_vrt` separately opts into controlled Linux amd64 host rendering without VM/network isolation.
+The [`local` executor](local-linux.md) runs the same declared browser in Linux namespaces without a VM.
 
 ## Migrating from 1.0.0
 

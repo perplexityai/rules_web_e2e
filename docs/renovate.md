@@ -14,7 +14,7 @@ These upgrades remain coordinated maintenance:
 
 - Playwright, its default runtime version, and new checksum-pinned browser presets.
   Published preset manifests remain immutable; validate captures and review baselines.
-- Worker manifests and source pins; update browser-action `worker_sha256` identities.
+- Worker manifests and source pins; the `actiond_linux_amd64` platform reads its digest from the manifest.
 - Patched test-tool archives and their BCR overlays.
 - Checksum-pinned bootstrap binaries and the Bazel compatibility CI matrix.
 

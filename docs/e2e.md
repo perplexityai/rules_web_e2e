@@ -188,7 +188,7 @@ Caller `external` tags force fresh tests; `no-cache` and `no-remote-cache` restr
 Public browser and visual test macros do not add `manual`.
 Tests participate in wildcard patterns and test suites by default.
 Callers that provision browsers or services in a separate workflow can opt out with `tags = ["manual"]` and select those targets explicitly.
-This selection policy is independent of caching and `execution`; capture and update helpers remain manual.
+This selection policy is independent of caching and `executor`; capture and update helpers remain manual.
 
 Platform validators, Linux tools, and browser presets do not use `manual` to hide platform variants.
 Platform validation uses compatibility constraints; Linux tools use their architecture transition.

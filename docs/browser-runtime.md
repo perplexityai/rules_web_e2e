@@ -42,7 +42,7 @@ Paths must be relative, with no dot segments.
 Directories are not scanned.
 `node` actual Linux Node executable, not launcher script.
 This helper supplies executable/loader paths and assembles default `@rules_web_e2e//playwright/presets:noble_20260901` library/font preset.
-For standard Linux RBE workers running glibc 2.35+ (e.g. Ubuntu 22.04/24.04 or Debian 12+), pass `system = "@rules_web_e2e//playwright/presets:jammy_20260901"` (or `jammy_20260901_chromium` with `full_chromium = True`) alongside `execution = "rbe"`.
+For standard Linux RBE workers running glibc 2.35+ (e.g. Ubuntu 22.04/24.04 or Debian 12+), pass `system = "@rules_web_e2e//playwright/presets:jammy_20260901"` (or `jammy_20260901_chromium` with `full_chromium = True`) alongside the `rbe` executor.
 Its package URLs and checksums checked in; consumers do not resolve APT dependencies.
 Bazel extracts these pinned package payloads while fetching the preset.
 The TS archive unpacker is not used for default system presets.
@@ -108,26 +108,24 @@ Absolute archive symlinks resolved within archive root, then links materialized 
 Missing link targets errors, so runtime packaging cannot silently borrow host files.
 Font configuration must use paths relative to its configuration file, rather than absolute system or build-machine paths.
 
-Chromium runs under the runtime's `loader` with `library_dirs` as its library path, so no host library replaces a declared one: `execution = "local"` mounts the runtime as `/lib`, and every other execution starts Chromium through the loader explicitly.
-Outside local execution, `VRT_CHROMIUM_EXECUTABLE` names a launcher script that starts the declared executable this way, including the processes Chromium starts for itself; pass it to Playwright unchanged rather than running the executable directly.
-Outside local execution, `loader` must therefore name the glibc dynamic loader in `root` for Chromium's architecture.
-The runner checks only that it exists, is a regular file, is ELF, and has Chromium's ELF machine; if any check fails, the test fails before launch with an error naming the `browser_runtime` target and its `loader` attribute.
+Chromium runs under the runtime's `loader` with `library_dirs` as its library path, so no host library replaces a declared one: inside a namespace the runtime is mounted as `/lib`, and otherwise the launcher starts Chromium through the loader explicitly.
+The `local` executor always uses a namespace, `rbe` uses one when the worker allows it, and `actiond` uses none.
+Outside a namespace, `VRT_CHROMIUM_EXECUTABLE` names a launcher script that starts the declared executable this way, including the processes Chromium starts for itself; pass it to Playwright unchanged rather than running the executable directly.
+Outside a namespace, `loader` must therefore name the glibc dynamic loader in `root` for Chromium's architecture.
+The launcher checks only that it exists, is a regular file, is ELF, and has Chromium's ELF machine; if any check fails, the test fails before launch with an error naming the `browser_runtime` target and its `loader` attribute.
 These checks do not detect an ELF file of the right architecture that is not a loader, such as `bin/node`.
 Under the launcher, Chromium's `/proc/self/exe` is a private copy of the loader beside links to the Chromium bundle, and `/proc/<pid>/cmdline` starts with that loader; a process forked from a zygote and retitled shows only the loader path.
 Known limit: libraries absent from `library_dirs` still resolve from the loader's default directories, so a host can supply libraries the runtime omits.
-On linux-sandbox and processwrapper-sandbox the GPU process maps host `libva.so.2`, `libva-drm.so.2` and `libwayland-client.so.0` this way; none replaces a runtime library.
-Node and caller programs run unchanged under the execution host's ELF interpreter, so outside `execution = "local"` Node loads the execution host's libc rather than the runtime's; its `/proc/self/exe` remains the declared executable.
-Runner resolves descriptor paths lexically from staged runtime root; it does not follow symlinks.
+On a worker that ships them, the GPU process maps host `libva.so.2`, `libva-drm.so.2` and `libwayland-client.so.0` this way; none replaces a runtime library.
+Node and caller programs run unchanged under the execution host's ELF interpreter, so outside a namespace Node loads the execution host's libc rather than the runtime's; its `/proc/self/exe` remains the declared executable.
+The launcher resolves descriptor paths lexically from staged runtime root; it does not follow symlinks.
 Missing `executable`, `node`, `library_dirs` or `fontconfig` entries fail the test rather than falling back to host libraries or fonts.
-Under non-hermetic `linux-sandbox` and `processwrapper-sandbox` strategies, Bazel stages runtime files as symlinks into execroot.
-Kernel resolves executable symlink, so Node's `/proc/self/exe` and `process.execPath` name execroot copy of same declared artifact: different path, same content.
-Full filesystem containment needs `--experimental_use_hermetic_linux_sandbox` or remote execution.
-`execution = "local"` uses the declared shell/loader layout.
+Full filesystem containment needs the `actiond` or `local` executor, or an `rbe` worker that allows namespaces.
 See [actiond](actiond.md) and [local Linux](local-linux.md).
 
 By default, VRT inputs configured for Linux amd64 even when Bazel client runs on macOS.
-Caller with additional native toolchain constraints can set `target_platform = "//platforms:linux_x86_64_gnu"` on its visual target.
-That platform must target Linux, match `target_arch`, and match runtime's ABI.
+Caller with additional native toolchain constraints can set `platform = "//platforms:linux_x86_64_gnu"` on its visual target.
+That platform must target Linux, match `arch`, and match runtime's ABI.
 `data` and `$(rootpath ...)` expressions in `env` evaluated in this configuration, including expressions nested inside JSON strings used by fixture servers.
 
 For caller-supplied or generated archives, use `browser_runtime_archive`.
@@ -186,12 +184,12 @@ Pass its declared directory to `browser_runtime(root=...)` when composing runtim
 `linux_chromium_runtime(arch = "arm64", ...)` selects ARM64 Noble system preset and AArch64 loader.
 Supply matching Linux ARM64 Chromium and Node archives; the validation action checks ELF architecture of Chromium, Node, Bash, and loader.
 Existing calls default to `arch = "x64"`.
-Use `target_arch = "arm64"` on VRT target to select matching Linux inputs and worker constraints.
+Use `arch = "arm64"` on VRT target to select matching Linux inputs and worker constraints.
 See [local Apple Silicon guide](macos-arm64-vrt.md) and [ARM64 example](../examples/browser-runtime/BUILD.bazel).
 
-For execution on a matching Linux host without a VM, set `execution = "local"`.
+For execution on a matching Linux host without a VM, set `executor = "@rules_web_e2e//execution:local"`.
 See [local Linux execution](local-linux.md) for namespace requirements, caching, and validation.
-Default declared-browser execution remains actiond.
+Without `executor`, Bazel uses the first matching registered browser platform.
 
 ## Declare the Playwright package graph
 

@@ -1,23 +1,19 @@
 # Host browsers and VRT actions
 
-| Target                   | Browser                                                                             | Network behavior                                             |
-| ------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `web_e2e_test`           | Version-matched host Chromium                                                       | Host network                                                 |
-| `component_browser_test` | Version-matched host Chromium                                                       | Host network                                                 |
-| `visual_test`            | Declared Linux runtime; actiond by default, Linux amd64 host with `host_vrt = True` | Loopback in actiond/local mode; host network with `host_vrt` |
-| `component_visual_test`  | Declared Linux runtime; actiond by default, Linux amd64 host with `host_vrt = True` | Loopback in actiond/local mode; host network with `host_vrt` |
+| Target                   | Browser                                      | Network behavior                                                               |
+| ------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `web_e2e_test`           | Version-matched host Chromium                | Host network                                                                   |
+| `component_browser_test` | Version-matched host Chromium                | Host network                                                                   |
+| `visual_test`            | Declared Linux runtime on a browser executor | Loopback in actiond or a namespace; worker network on `rbe` without namespaces |
+| `component_visual_test`  | Declared Linux runtime on a browser executor | Loopback in actiond or a namespace; worker network on `rbe` without namespaces |
 
-VRT uses [actiond](actiond.md) by default; host interaction tests keep their existing browser setup.
-
-On controlled Linux amd64 host, VRT can run without actiond by setting `host_vrt = True` on visual target and invoking ordinary `bazel test`.
-Declared browser, Node, fonts, and fixtures remain Bazel inputs, while host supplies libc, Bash, and kernel behavior.
-Bazel's local sandbox exposes declared inputs through links, which host mode accepts.
-Treat CI image as part of screenshot environment and recapture baselines when switching execution modes.
-This mode does not provide worker's VM isolation or its cross-host rendering contract.
+VRT always runs a declared browser on an [executor](api.md#executors-and-platforms); host interaction tests keep their existing browser setup.
+To run VRT without a VM, use the [`local` executor](local-linux.md).
+Recapture and review baselines when switching executors.
 
 ## Hermetic E2E and component tests
 
-Supply `browser` to run ordinary test's server, Playwright, and Chromium together in actiond Linux amd64 action.
+Supply `browser` to run ordinary test's server, Playwright, and Chromium together on a browser executor.
 Omit it for native host execution.
 
 ```starlark
@@ -29,10 +25,10 @@ web_e2e_test(
 )
 ```
 
-`component_browser_test` accepts same `browser` and `target_platform` attributes.
+`component_browser_test` accepts same `browser`, `executor`, `arch`, and `platform` attributes.
 Reuse `linux_chromium_runtime` from VRT.
 No host cache or `apt-get` setup needed.
-Add `--strategy=TestRunner=remote,local` to [actiond configuration](actiond.md).
+For actiond, use the `TestRunner` strategy from [actiond configuration](actiond.md).
 These native Bazel test actions: retries, `--runs_per_test`, and `--nocache_test_results` launch browser again.
 Failures return nonzero test exit status; reports use standard Bazel test outputs.
 Ordinary tests have no capture/update targets and do not update baselines.
@@ -92,7 +88,7 @@ For AGI, keep existing host browser data and `PLAYWRIGHT_BROWSERS_PATH` wiring.
 In shared component/page VRT wrappers, add `browser` pointing to `browser_runtime` built from caller's pinned packages and browser archive.
 Preserve built galleries, custom configs, server executables, `data`, matching, and baseline directories.
 VRT rule expands `$(rootpath ...)` in server environment JSON and configures inputs for Linux amd64.
-Set `target_platform` when native toolchains need additional ABI constraints.
+Set `platform` when native toolchains need additional ABI constraints.
 Remove Docker preparation, image manifests, and Docker/network tags from VRT lane; route it to actiond worker.
 
 Existing VRT external-origin exceptions cannot carry over: vendor those assets or serve declared fixtures inside action.
@@ -106,7 +102,7 @@ Its VRT change :
 component_visual_test(
     name = "visual_test",
     browser = ":linux_browser",
-    target_platform = "//platforms:linux_x86_64_gnu",
+    platform = "//platforms:linux_x86_64_gnu",
     shell = ":editor_shell",
     matching = ":vrt_matching",
     playwright = ":playwright",

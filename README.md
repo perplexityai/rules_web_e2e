@@ -7,18 +7,20 @@ Rules handle execution, reports, and screenshot updates.
 
 ## Choose a setup
 
-| Path                 | Use it for                                                    | You configure                                                            |
-| -------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **Basic: presets**   | Isolated Linux amd64 tests                                    | One browser release and worker launcher                                  |
-| **Advanced: custom** | Custom browsers, fonts, ARM64, or worker infrastructure       | Runtime inputs and/or worker execution settings                          |
-| **Local Linux**      | Declared browsers without VM, x64 or ARM64                    | `execution = "local"` and Linux namespace support                        |
-| **Host tests**       | Live services, component interactions, or process-owned tests | Caller-provisioned browsers/executables and execution policy             |
-| **Host VRT**         | Screenshot tests on controlled Linux amd64 host without VM    | `host_vrt = True`, declared browser runtime, and host environment parity |
+| Path                 | Use it for                                                    | You configure                                                              |
+| -------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Basic: presets**   | Isolated Linux amd64 tests                                    | One browser release and worker launcher                                    |
+| **Advanced: custom** | Custom browsers, fonts, ARM64, or worker infrastructure       | Runtime inputs and/or worker execution settings                            |
+| **Local Linux**      | Declared browsers without VM, x64 or ARM64                    | `executor = "@rules_web_e2e//execution:local"` and Linux namespace support |
+| **Host tests**       | Live services, component interactions, or process-owned tests | Caller-provisioned browsers/executables and execution policy               |
 
 Preset supplies Chromium, Node, libraries, and fonts.
 Its worker supervisor handles download, startup, execution flags, logs, and cleanup.
 You still own app/spec builds, matching Playwright packages, and Linux runner with KVM/vsock.
 Runtime and worker customization independent.
+
+Targets with a `browser` run on a browser executor, which Bazel picks from the registered [execution platforms](docs/api.md#executors-and-platforms).
+Upgrading from 3.x renames some attributes; see [Upgrading from 3.x](docs/actiond-migration.md#upgrading-from-3x).
 
 Start with [Getting started](docs/getting-started.md) or runnable [React example](examples/react/README.md).
 

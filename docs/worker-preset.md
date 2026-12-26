@@ -54,13 +54,14 @@ Host fallback disabled.
 Use it only for isolated browser/VRT targets; keep live-service and unrelated unit tests in separate jobs.
 Do not override its execution settings.
 
-Browser targets include preset worker SHA256 in their execution properties.
+The `actiond_linux_amd64` platform includes the preset worker SHA256, so browser tests and captures carry it.
 Ordinary prerequisites do not: prebuilding TypeScript or Vite inputs preserves their cache keys when worker starts.
+Prebuild them with `--output_groups=inputs`; that group leaves out the generated gallery manifest, which needs the worker.
 Browser results remain cacheable and invalidate when preset worker changes.
 Rules and supervisor read same worker manifest; loading its identity does not download worker binary.
 
-For custom worker, set `worker_sha256` on browser test targets to SHA256 of that worker binary.
-Linux amd64 defaults to preset digest; ARM64 has no preset digest and requires explicit value to track custom worker upgrades.
+For a custom worker, declare a [`browser_platform`](actiond.md#worker-and-bazel-configuration) with the SHA256 of that worker binary.
+`actiond_linux_amd64` uses the preset digest; ARM64 has no preset digest and needs its own platform to track worker upgrades.
 
 Caching stays enabled.
 `--nocache_test_results` reruns native browser tests; add `--remote_accept_cached=false` to force VRT actions too.

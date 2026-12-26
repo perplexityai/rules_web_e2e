@@ -1,6 +1,6 @@
 # Component visual regression tests
 
-`component_visual_test` generates Playwright Test captures from consumer `.visual.tsx` modules against caller-owned browser runtime in isolated Linux action by default, or on Linux amd64 host with `host_vrt = True`.
+`component_visual_test` generates Playwright Test captures from consumer `.visual.tsx` modules against caller-owned browser runtime in an isolated Linux action on the selected [executor](api.md#executors-and-platforms).
 It provides comparison, failure artifacts, and explicit `<name>.update` target.
 Runtime consumed through Bazel; separate npm publication not required.
 See [architecture](architecture.md) and [visual testing design](visual-testing-design.md) for rationale.
@@ -64,8 +64,8 @@ Most consumers need no Playwright config.
 - Linux amd64 and ARM64 comparison use native Bazel tests.
   Test retries, `--runs_per_test`, `--nocache_test_results`, and Bazel's test timeout apply to browser execution.
   Screenshots and JUnit ordinary test outputs.
-- Capture remains cacheable remote action; only `.update` applies successful captures to source baselines.
-  With `host_vrt = True`, comparison and capture run locally.
+- Capture remains a cacheable build action; only `.update` applies successful captures to source baselines.
+  With the `local` executor, comparison and capture run on the machine running Bazel.
   Capture actions still use `execution_timeout_seconds` because Bazel test timeouts do not bound build actions.
 - Built inputs and harnesses immutable declared files; home/cache directories and browser outputs use private scratch space.
   See [isolation](actiond.md).

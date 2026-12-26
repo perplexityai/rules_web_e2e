@@ -17,66 +17,88 @@ See [setup](getting-started.md).
 
 ### Execution modes
 
-| Selection                                  | Platform                         | Network and prerequisites                                                                                                               |
-| ------------------------------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Omit `browser`                             | Host E2E/component/process tests | Host network and caller-provisioned executables; caller controls sandbox and remote execution tags                                      |
-| `browser`, default `execution = "actiond"` | Linux amd64; ARM64 VRT           | Worker VM, declared runtime, loopback-only fixtures                                                                                     |
-| `browser`, `execution = "rbe"`             | Linux x64/ARM64                  | Standard RBE workers without actiond properties; caller supplies `exec_properties` and compatible system preset (e.g. `jammy_20260901`) |
-| `browser`, `execution = "local"`           | Linux x64/ARM64                  | Declared runtime in user/mount/PID/network namespaces; no KVM; Chromium sandbox enabled                                                 |
-| `browser`, `host_vrt = True`               | Linux amd64 VRT                  | Host libc, Bash, kernel, and networking; controlled host environment required                                                           |
+| Selection                                                   | Platform                         | Network and prerequisites                                                                               |
+| ----------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Omit `browser`                                              | Host E2E/component/process tests | Host network and caller-provisioned executables; caller controls sandbox and remote execution tags      |
+| `browser`, `executor = "@rules_web_e2e//execution:actiond"` | Linux x64/ARM64                  | Worker VM, declared runtime, loopback-only fixtures                                                     |
+| `browser`, `executor = "@rules_web_e2e//execution:local"`   | Linux x64/ARM64                  | Declared runtime in Linux namespaces on the machine running Bazel; no KVM; never falls back to the host |
+| `browser`, `executor = "@rules_web_e2e//execution:rbe"`     | Linux x64/ARM64                  | Ordinary remote workers; uses namespaces when the worker allows them, otherwise the worker's filesystem |
 
-Process-owned tests reject `browser`, managed server/shell/URL options, and `host_vrt`.
+With `browser` and no `executor`, Bazel uses the first registered browser platform that matches `arch`.
+Process-owned tests reject `browser` and managed server/shell/URL options.
 Host managed tests also reject `connectOptions`; process-owned specs select their own native launch settings.
-Local and RBE execution require `browser` and cannot combine with `host_vrt`.
 VRT always requires `browser`.
 See [worker setup](worker-preset.md), [local Linux](local-linux.md), and [host browsers](host-browsers.md).
 
-### Execution constraints and platforms
+### Executors and platforms
 
-`@rules_web_e2e//execution` defines execution-platform constraints and reusable Linux execution platforms for remote browser execution:
+`@rules_web_e2e//execution` defines a toolchain type, one toolchain per executor and CPU, and platforms that select them:
 
-| Target                                          | Kind                 | Purpose                                                              |
-| ----------------------------------------------- | -------------------- | -------------------------------------------------------------------- |
-| `@rules_web_e2e//execution:browser_executor`    | `constraint_setting` | Distinguishes remote browser execution platforms from the local host |
-| `@rules_web_e2e//execution:actiond`             | `constraint_value`   | Marks an execution platform backed by an `actiond` worker            |
-| `@rules_web_e2e//execution:rbe`                 | `constraint_value`   | Marks an execution platform backed by a standard RBE cluster         |
-| `@rules_web_e2e//execution:actiond_linux_amd64` | `platform`           | Linux x86_64 execution platform with `:actiond`                      |
-| `@rules_web_e2e//execution:actiond_linux_arm64` | `platform`           | Linux arm64 execution platform with `:actiond`                       |
-| `@rules_web_e2e//execution:rbe_linux_amd64`     | `platform`           | Linux x86_64 execution platform with `:rbe`                          |
-| `@rules_web_e2e//execution:rbe_linux_arm64`     | `platform`           | Linux arm64 execution platform with `:rbe`                           |
+| Target                                 | Kind               | Purpose                                                             |
+| -------------------------------------- | ------------------ | ------------------------------------------------------------------- |
+| `:actiond`, `:local`, `:rbe`           | `constraint_value` | Values for `executor`                                               |
+| `:actiond_linux_amd64`                 | `platform`         | Preset actiond worker, including its digest in the action key       |
+| `:actiond_linux_arm64`                 | `platform`         | ARM64 actiond worker with no digest; declare your own to pin one    |
+| `:local_host`                          | `platform`         | The machine running Bazel; matches browser toolchains only on Linux |
+| `:rbe_linux_amd64`, `:rbe_linux_arm64` | `platform`         | Remote workers that need no execution properties                    |
 
-Register a constrained execution platform after your default host platform (for example `--extra_execution_platforms=@platforms//host,@rules_web_e2e//execution:actiond_linux_amd64`) so non-browser prerequisite actions stay on the host execution platform and keep identical cache keys.
-Custom execution platforms that carry workspace-specific `exec_properties` or libc constraints can inherit from their base platform and add `@rules_web_e2e//execution:actiond` or `@rules_web_e2e//execution:rbe` to `constraint_values`.
+Register the toolchains and the platforms you use in `MODULE.bazel`:
+
+```starlark
+register_toolchains("@rules_web_e2e//execution:all")
+
+register_execution_platforms(
+    "@rules_web_e2e//execution:actiond_linux_amd64",
+    "@rules_web_e2e//execution:local_host",
+)
+```
+
+These platforms accept only browser toolchains, so registering them does not move other actions or change their cache keys.
+A target fails analysis when no registered platform matches its `executor` and `arch`.
+
+Use `browser_platform` when workers need their own execution properties, such as a container image or a custom worker digest:
+
+```starlark
+load("@rules_web_e2e//execution:platforms.bzl", "browser_platform")
+
+browser_platform(
+    name = "browser_workers",
+    cpu = "x64",
+    exec_properties = {"container-image": "docker://registry.example.com/browser-worker@sha256:..."},
+    executor = "rbe",
+)
+```
+
+`cpu` is `x64`, `arm64`, or `host`.
+The platform's properties apply to tests, catalog discovery, and captures.
 
 ### Common attributes
 
-| Attribute                                 | Default                          | Contract                                                                                                                       |
-| ----------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `name`                                    | Required                         | Target name                                                                                                                    |
-| `tests`                                   | Required except gallery VRT      | Compiled ESM specs and dependencies; source JavaScript rejected                                                                |
-| `server`                                  | `None`                           | One compiled default `ServerAdapter` module                                                                                    |
-| `shell`                                   | `None`                           | Built `browser_shell` target                                                                                                   |
-| `base_url`                                | `None`                           | Existing HTTP(S) URL; caller owns readiness and lifetime                                                                       |
-| `base_url_env`                            | `None`                           | URL variable; automatically inherited on host, explicitly set in `env` with `browser`                                          |
-| `config`                                  | Generated defaults               | One compiled `.js`/`.mjs` Playwright config                                                                                    |
-| `playwright`                              | Rules' pinned 1.63.0             | `playwright_runtime` using the same packages as specs/config                                                                   |
-| `browser`                                 | `None`                           | `BrowserRuntimeInfo` target; selects declared Linux execution                                                                  |
-| `host_browsers`                           | `None`                           | Host cache directory or `playwright_browsers_path` runfiles tree; see [host browsers](host-browsers.md)                        |
-| `execution`                               | `"actiond"`                      | `"actiond"`, `"rbe"`, or `"local"`                                                                                             |
-| `target_arch`                             | `"x64"`                          | `"x64"` or `"arm64"`; actiond ARM64 supports VRT, local/rbe ARM64 supports all declared-browser suites                         |
-| `target_platform`                         | Linux platform for `target_arch` | Fixture/input platform; must match runtime OS/CPU and native ABI                                                               |
-| `worker_sha256`                           | Preset digest on actiond x64     | Custom worker binary lowercase 64-digit SHA256; actiond only; actiond ARM64 defaults empty; scopes identity to browser actions |
-| `exec_properties`                         | `{}`                             | Set on host test actions; with `browser`, supported with `execution = "local"` or `"rbe"` and included in job inputs           |
-| `data`                                    | `[]`                             | Additional runtime files, executables, and assets                                                                              |
-| `runtime_only`                            | `True`                           | Filter source/type/debug inputs and repository-owned directory maps; npm packages and explicit `data` remain unfiltered        |
-| `env` / `env_inherit`                     | `{}` / `[]`                      | Explicit values / inherited names; inheritance unsupported with `browser`                                                      |
-| `args`                                    | `[]`                             | Default allowed selection flags; see selection below                                                                           |
-| `tags`                                    | `[]`                             | Caller test selection, cache, and execution policy; no automatic `manual` tag                                                  |
-| `timeout`                                 | `"long"`                         | Bazel test timeout; does not bound capture build actions                                                                       |
-| `shard_count`                             | `0`                              | Bazel test shards mapped to Playwright shards                                                                                  |
-| `target_compatible_with`                  | `[]`                             | Constraints set on the generated test, input, and capture targets so other platforms skip them                                 |
-| `execution_timeout_seconds`               | `180`                            | Capture/standalone invocation deadline; native tests use Bazel's deadline                                                      |
-| `network_origins` / `network_origins_env` | `[]` / `[]`                      | Legacy attributes; nonempty values rejected in every mode                                                                      |
+| Attribute                   | Default                     | Contract                                                                                                                |
+| --------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `name`                      | Required                    | Target name                                                                                                             |
+| `tests`                     | Required except gallery VRT | Compiled ESM specs and dependencies; source JavaScript rejected                                                         |
+| `server`                    | `None`                      | One compiled default `ServerAdapter` module                                                                             |
+| `shell`                     | `None`                      | Built `browser_shell` target                                                                                            |
+| `base_url`                  | `None`                      | Existing HTTP(S) URL; caller owns readiness and lifetime                                                                |
+| `base_url_env`              | `None`                      | URL variable; automatically inherited on host, explicitly set in `env` with `browser`                                   |
+| `config`                    | Generated defaults          | One compiled `.js`/`.mjs` Playwright config                                                                             |
+| `playwright`                | Rules' pinned 1.63.0        | `playwright_runtime` using the same packages as specs/config                                                            |
+| `browser`                   | `None`                      | `BrowserRuntimeInfo` target; selects declared Linux execution                                                           |
+| `host_browsers`             | `None`                      | Host cache directory or `playwright_browsers_path` runfiles tree; see [host browsers](host-browsers.md)                 |
+| `executor`                  | First matching platform     | `@rules_web_e2e//execution:actiond`, `:local`, or `:rbe`; requires `browser`                                            |
+| `arch`                      | `"x64"`                     | `"x64"` or `"arm64"`; must match the browser runtime; requires `browser`                                                |
+| `platform`                  | Linux platform for `arch`   | Platform that fixtures and inputs are built for; must match runtime OS/CPU and native ABI; requires `browser`           |
+| `exec_properties`           | `{}`                        | Added to the selected execution platform for test, discovery, and capture actions                                       |
+| `data`                      | `[]`                        | Additional runtime files, executables, and assets                                                                       |
+| `runtime_only`              | `True`                      | Filter source/type/debug inputs and repository-owned directory maps; npm packages and explicit `data` remain unfiltered |
+| `env` / `env_inherit`       | `{}` / `[]`                 | Explicit values / inherited names; inheritance unsupported with `browser`                                               |
+| `args`                      | `[]`                        | Default allowed selection flags; see selection below                                                                    |
+| `tags`                      | `[]`                        | Caller test selection, cache, and execution policy; no automatic `manual` tag                                           |
+| `timeout`                   | `"long"`                    | Bazel test timeout; does not bound capture build actions                                                                |
+| `shard_count`               | `0`                         | Playwright shards for tests and VRT captures                                                                            |
+| `target_compatible_with`    | `[]`                        | Constraints set on the generated test, input, and capture targets so other platforms skip them                          |
+| `execution_timeout_seconds` | `180`                       | Capture/standalone invocation deadline; native tests use Bazel's deadline                                               |
 
 `visual_test` requires at least one compiled spec; empty `tests` does not select gallery capture.
 Use `component_visual_test` for gallery capture.
@@ -85,7 +107,7 @@ Choose one of `server`, `shell`, `base_url`, or `base_url_env`, or use config-on
 Process-owned tests need none of these; their config is optional.
 Declare imports, package markers, executable permissions, and fixture dependencies.
 `$(rootpath ...)` expands in explicit environment values, including JSON.
-Capture actions stage inputs in the runfiles tree rather than at raw execroot paths, so use `$(rootpath ...)` (not `$(execpath ...)`) in capture `env` and `args`.
+`$(execpath ...)` also works in capture `env` and `args`; prefer `$(rootpath ...)`, which resolves the same way in tests and captures.
 `VRT_*` environment names are reserved.
 
 Host tests use normal Bazel caching and caller execution constraints.
@@ -100,7 +122,8 @@ Bazel's `--test_filter` maps to grep; `shard_count` maps to Playwright sharding.
 Do not combine Bazel filtering/sharding with corresponding Playwright flags.
 
 VRT rejects selector flags in `args` and runtime CLI arguments.
-Native comparison still supports Bazel filtering/sharding; `.update` captures the full target.
+Native comparison still supports Bazel filtering/sharding.
+`.update` captures the full target; `shard_count` also splits its capture into parallel actions and merges the results.
 
 Host E2E/component/process targets also accept:
 
@@ -119,27 +142,27 @@ See [snapshot updates](e2e.md#snapshot-updates).
 
 ### Visual attributes
 
-| Attribute          | Default                               | Contract                                                                                |
-| ------------------ | ------------------------------------- | --------------------------------------------------------------------------------------- |
-| `matching`         | Threshold 0.1, zero mismatched pixels | Numeric-string dictionary or compiled `VisualMatching` module                           |
-| `baselines`        | `[]`                                  | Declared PNG labels                                                                     |
-| `baseline_dir`     | `"__screenshots__"`                   | Package-relative directory owned by this target                                         |
-| `capture_manifest` | `None`                                | Gallery VRT only: declared JSON `VisualCapture[]` catalog; skips browser discovery      |
-| `host_vrt`         | `False`                               | Linux amd64 host capture/comparison; incompatible with `execution = "local"` or `"rbe"` |
+| Attribute          | Default                               | Contract                                                                           |
+| ------------------ | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| `matching`         | Threshold 0.1, zero mismatched pixels | Numeric-string dictionary or compiled `VisualMatching` module                      |
+| `baselines`        | `[]`                                  | Declared PNG labels                                                                |
+| `baseline_dir`     | `"__screenshots__"`                   | Package-relative directory owned by this target                                    |
+| `capture_manifest` | `None`                                | Gallery VRT only: declared JSON `VisualCapture[]` catalog; skips browser discovery |
 
 Native comparisons use Bazel retries, repeated runs, caching, and timeouts.
-Capture is a build action; `.update` applies successful, nonempty captures and removes stale PNGs.
+Capture is a build action, so a failed capture fails the build and leaves no results directory; run the test for its screenshots and reports.
+`.update` applies successful, nonempty captures and removes stale PNGs.
 The owned VRT directory must contain only regular PNGs.
 Failed/empty captures, concurrent updates, and edits during capture are rejected.
 Move README files and other content outside that directory.
 Source updates require a target in the invoking workspace.
-Host VRT uses local execution/cache; capture actions may reuse unchanged inputs on repeated `.update` runs.
 
 A declared catalog is validated against the loaded gallery before capture.
-Without `capture_manifest`, gallery discovery and capture are separate invocations; setup/teardown and reporters must tolerate both.
+Without `capture_manifest`, a `<name>_manifest` action lists the gallery once, and every test and capture shard selects from that list.
+Setup/teardown and reporters must tolerate both invocations.
 See [gallery captures](component-vrt.md#build-the-capture-catalog).
 
-Reserve `<name>_sources`, `<name>_inputs`, generated capture/matching/snapshot helper names, and `<name>.update`.
+Reserve `<name>_sources`, `<name>_inputs`, `<name>_matching`, `<name>_runner`, `<name>_manifest`, `<name>_capture`, generated snapshot helper names, and `<name>.update`.
 `visual`, `component`, and `process_owned` are private mode switches.
 
 ## Aggregate Playwright UI
@@ -386,7 +409,7 @@ Set `immutable: true` only when files cannot change for the lifetime of the brow
 Direct file responses then get `Cache-Control: private, max-age=31536000, immutable`.
 SPA fallbacks always use `no-store` so a later data request for the same URL still returns 404.
 Bazel enables this for built shells with a declared browser and an isolated execution environment.
-Host browser tests and `host_vrt = True` keep `no-store`.
+Host browser tests keep `no-store`.
 
 Adapters own readiness and cleanup, including partial startup failures.
 Runner cleans private scratch state, retaining reports and failure artifacts.

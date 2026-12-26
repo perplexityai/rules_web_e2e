@@ -64,7 +64,7 @@ On each VRT target set:
 component_visual_test(
     name = "visuals_arm64",
     browser = ":arm64_browser",
-    target_arch = "arm64",
+    arch = "arm64",
     shell = ":gallery",
     matching = ":matching",
     baseline_dir = "__screenshots_arm64__",
@@ -72,19 +72,18 @@ component_visual_test(
 )
 ```
 
-`target_arch` defaults to `x64` for existing callers.
+`arch` defaults to `x64`.
 ARM64 chooses built-in Linux ARM64 target platform and requires Linux ARM64 execution platform.
-custom `target_platform` must match runtime's CPU and Linux OS.
+A custom `platform` must match runtime's CPU and Linux OS.
 Mixing architectures fails during analysis rather than executing wrong binaries.
 
 Use [actiond configuration](actiond.md), replacing its execution platforms line with:
 
 ```text
-build:vrt --extra_execution_platforms=@platforms//host:host,@rules_web_e2e//internal:linux_arm64
+build:vrt --extra_execution_platforms=@rules_web_e2e//execution:actiond_linux_arm64
 ```
 
-Add `bazel_dep(name = "platforms", version = "1.1.0")` to consumer MODULE if it does not already declare `platforms`.
-Keep host platform first, so ordinary build tools execute on Mac.
+This platform accepts only browser actions, so ordinary build tools still execute on the Mac.
 Do not set entire build's `--platforms` to Linux; rule transitions fixture inputs while keeping result application local.
 Keep remote fallback disabled.
 Start worker built by integration script in another terminal:
@@ -95,7 +94,7 @@ Start worker built by integration script in another terminal:
   --memory-mib=6144 --cpus=2 --cas-image-size-mib=4096
 ```
 
-Supply worker SHA256 as described in execution guide.
+To rerun tests when the worker changes, replace that platform with a `browser_platform` that names the worker SHA256; see [actiond configuration](actiond.md#worker-and-bazel-configuration).
 Then use usual `bazelisk test --config=vrt //:visuals_arm64` and `bazelisk run --config=vrt //:visuals_arm64.update` commands.
 
 ARM64 rendering not assumed pixel-identical to amd64.

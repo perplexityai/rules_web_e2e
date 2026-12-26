@@ -1,7 +1,7 @@
 # Manual actiond setup
 
-By default, `visual_test` and `component_visual_test` run fixture server, Playwright, Chromium, and screenshot comparison together in isolated Linux amd64 action.
-E2E and component tests also use this execution path when supplied `browser`.
+With the actiond executor, a target with `browser` runs its fixture server, Playwright, Chromium, and screenshot comparison together in one isolated Linux action.
+This covers VRT, E2E, and component tests.
 Callers supply [declared browser runtime](browser-runtime.md), built from declared archives and files.
 Without `browser`, E2E and component tests use host browsers.
 
@@ -36,12 +36,32 @@ build:vrt --remote_local_fallback=false
 build:vrt --remote_upload_local_results=false
 build:vrt --noremote_cache_compression
 build:vrt --remote_download_outputs=all
-build:vrt --extra_execution_platforms=@platforms//host:host,@rules_web_e2e//internal:linux_amd64
+build:vrt --extra_execution_platforms=@rules_web_e2e//execution:actiond_linux_amd64
 ```
 
-Set `worker_sha256` on browser targets for custom workers; update it when the binary or embedded kernel changes.
-Linux amd64 defaults to the preset digest; ARM64 requires an explicit custom digest.
-Identity belongs on browser actions, so unrelated compilation/bundling cache keys stay unchanged.
+Register the browser toolchains in `MODULE.bazel` with `register_toolchains("@rules_web_e2e//execution:all")`.
+
+`actiond_linux_amd64` carries the preset worker's digest, so a worker upgrade reruns browser tests and captures.
+For a custom worker, declare a platform with that binary's SHA256 and use it instead:
+
+```starlark
+load("@rules_web_e2e//execution:platforms.bzl", "browser_platform")
+
+browser_platform(
+    name = "custom_actiond",
+    cpu = "x64",
+    exec_properties = {
+        "actiond-worker-sha256": "<SHA256 of the worker binary>",
+        "libc": "glibc2.39",
+        "requires-bash": "",
+    },
+    executor = "actiond",
+)
+```
+
+Update the digest when the binary or embedded kernel changes.
+`actiond_linux_arm64` has no digest, so ARM64 callers should declare their own platform too.
+Only browser actions use these platforms, so compilation and bundling cache keys stay unchanged.
 
 Use remote worker address when appropriate.
 Existing amd64 baselines use amd64 worker.
@@ -49,9 +69,8 @@ For validated local Apple Silicon execution, see [macOS ARM64 VRT guide](macos-a
 Validated CI worker uses 6 GiB RAM for at most two concurrent actions; size workers for fixture memory as well as Chromium.
 MacOS native VM backend passed local ARM64 VRT suite; CI still uses Linux amd64.
 Keep VRT's explicit remote strategies and local fallback disabled.
-Bootstrap also rejects ordinary host roots containing `/bin/sh`; pinned worker supplies `/bin/bash` but no `/bin/sh`.
-This check specific to worker
-0.0.7. Changing workers requires revalidating execution contract.
+The pinned worker supplies `/bin/bash` but no `/bin/sh`.
+The launcher trusts the worker to provide a closed root and does not check it, so changing workers requires revalidating the execution contract.
 
 ```sh
 bazel test --config=vrt //path:visual_test
@@ -67,7 +86,8 @@ Retries and `--runs_per_test` launch fresh browser executions; `--nocache_test_r
 Failed comparisons publish screenshots and per-case JUnit through Bazel test outputs and XML.
 
 VRT capture remains cacheable build action.
-Its result directory contains status and artifacts even when capture fails.
+A failed capture fails the build, and Bazel discards its results directory; the log stays in the build output.
+Run the test target for failure screenshots and reports.
 Local update wrapper applies successful, nonempty captures to source baseline directory.
 Failed, timed-out, and empty captures preserve references.
 Cancelled build never runs local update wrapper.
@@ -81,7 +101,7 @@ Docker, registry credentials, Testcontainers, and Ryuk absent from action.
 Caller owns compilation, typechecking, bundling, executable permissions, and its complete dependency layout.
 Native tests and VRT build actions use Bazel's runfile trees.
 Build actions invoke declared launchers through `FilesToRunProvider`; Bazel prepares their runfiles.
-Capture launcher resolves inputs with standard Bash runfiles library and declared lookup utilities.
+The static launcher resolves inputs from its job file and Bazel runfiles.
 Runtime does not copy packages, repair npm links, scan executables, or rewrite ELF interpreters and shebangs.
 Missing required dependencies fail at caller's import or launch.
 Unused platform artifacts not inspected.

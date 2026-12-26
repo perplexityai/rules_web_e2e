@@ -9,7 +9,7 @@
 | [Browser runtimes](browser-runtime.md) | Versioned preset or custom browsers, libraries, fonts |
 | [Manual actiond setup](actiond.md)     | Custom worker operation and execution configuration   |
 | [Local Linux](local-linux.md)          | Declared x64/ARM64 browsers in namespaces without VM  |
-| [Host browsers](host-browsers.md)      | Host/deployed services and controlled host VRT        |
+| [Host browsers](host-browsers.md)      | Host and deployed-service tests                       |
 | [ARM64 VRT](macos-arm64-vrt.md)        | Custom ARM64 runtime and Apple Silicon worker         |
 
 ## API and tests

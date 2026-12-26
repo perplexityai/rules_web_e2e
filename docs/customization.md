@@ -75,7 +75,7 @@ Standalone React example demonstrates this.
 - Component library can serve small gallery with theme, language, and direction providers while reusing its existing bundler and npm lockfile.
 
 Isolated tests use loopback-only services; declare fixture responses.
-`network_origins` and `network_origins_env` exceptions are rejected.
+There is no attribute for exempting external origins.
 Host tests use host networking under caller execution policy.
 
 Native `mount()` uses same server and shell through consumer gallery; see [component browser tests](component-browser.md).

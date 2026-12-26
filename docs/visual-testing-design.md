@@ -106,7 +106,7 @@ Rendering stays in browser, and framework-free runtime has no React dependency.
 ```mermaid
 flowchart LR
   Modules["*.visual.tsx"] --> Gallery[Consumer gallery and shell]
-  Gallery --> Discover[Playwright catalog discovery]
+  Gallery --> Discover[Manifest build action]
   Discover --> Cases[Generated Playwright capture cases]
   Cases --> PNG[Compare or explicit update]
   Specs["*.browser.spec.tsx"] --> Gallery
@@ -119,7 +119,7 @@ See React example's gallery.
 
 Bazel builds the capture spec into the declared suite harness.
 A declared `capture_manifest` skips discovery.
-Without one, a discovery pass reads the gallery catalog.
+Without one, a single build action writes the gallery catalog, and every shard reads it.
 Playwright runs one test per enabled visual with native context isolation.
 Per-case viewport, density, and theme use Playwright test options; forced colors uses page media emulation; language and capture hooks run inside page.
 Without a manifest, global setup/teardown runs for both phases and must tolerate repeated invocation.

@@ -10,11 +10,12 @@ Playwright owns fixtures, contexts, assertions, and screenshot comparison.
 | ------------------ | ------------------------------------------------------------------------------------------------------ |
 | Consumer           | Compiled specs/configs, built assets, servers, executables, fonts, fixtures, baselines, and typechecks |
 | Bazel rules        | Runfiles, harnesses, runtime layouts, input platforms, actions, and test lifecycle                     |
-| TypeScript runtime | Package/browser checks, server lifecycle, scratch cleanup, reports, and guarded updates                |
+| Rust launcher      | Isolation, server and Playwright processes, deadlines, scratch cleanup, and capture shard merging      |
+| TypeScript runtime | Playwright config, fixture servers, package checks, reports, and guarded updates                       |
 | Consumer CI        | Worker/browser provisioning, environment parity, scheduling, uploads, and baseline review              |
 
 Frameworks, bundlers, providers, authentication, and deployment conventions stay in the consumer repository.
-Browser runtime/build tools use TypeScript, rules_ts, and rules_js; runfile lookup uses `@bazel/runfiles`.
+The launcher is a static Rust binary; browser runtime/build tools use TypeScript, rules_ts, and rules_js.
 
 ## Execution paths
 
@@ -23,28 +24,38 @@ flowchart TD
   Inputs[Compiled specs, configs, assets and runtime] --> Build[Bazel input and harness build]
   Build --> Host[Host or process-owned tests]
   Build --> Linux[Declared Linux browser]
-  Linux --> VM[actiond worker VM]
-  Linux --> Local[Local Linux namespaces]
-  Linux --> HostVRT[Opt-in controlled host VRT]
+  Linux --> Resolve[Executor toolchain and platform]
+  Resolve --> VM[actiond worker VM]
+  Resolve --> Local[Local Linux namespaces]
+  Resolve --> RBE[Ordinary remote workers]
   VM --> Test[Native comparison or interaction test]
   Local --> Test
-  HostVRT --> Test
+  RBE --> Test
   Host --> Reports[JUnit, traces and attachments]
   Test --> Reports
-  Linux --> Capture[Capture build action]
+  Resolve --> Manifest[Gallery manifest action]
+  Manifest --> Test
+  Manifest --> Capture[Capture build actions, one per shard]
   Capture --> Update[Guarded local source update]
   Build --> UI[Aggregate compiled Playwright UI]
 ```
 
-Actiond and local Linux modes use declared runtimes and loopback-only fixtures.
-Actiond supplies its pinned libc/Bash and supports x64 interactions plus x64/ARM64 VRT.
-Local Linux uses namespaces and declared loader/libraries on x64/ARM64.
-`host_vrt` uses a controlled Linux amd64 host environment without VM isolation.
+Each executor is a Bazel toolchain that supplies the launcher, its isolation, and any test tools the worker lacks.
+Platforms from `browser_platform` accept only that toolchain type, so ordinary actions never run on browser workers.
+Tests, manifests, and captures use the same platform and therefore the same worker properties.
+
+| Executor  | Browser root                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `actiond` | The worker VM supplies a closed root, so the launcher adds no namespace                                                   |
+| `local`   | Bubblewrap mounts only declared inputs, with the runtime as `/lib`; missing namespaces are an error                       |
+| `rbe`     | Bubblewrap when the worker allows namespaces; otherwise Chromium starts through the runtime's loader on the worker's root |
+
 Host/process-owned tests inherit caller Bazel execution policy and host networking.
 See [execution modes](api.md#execution-modes).
 
 VRT comparison is a native Bazel test.
-Capture is a build action; `.update` applies successful, nonempty results with edit/concurrency checks.
+A gallery is listed once in a build action, and every test and capture shard selects its cases from that manifest.
+Capture is a build action, with one action per shard and a merge step; `.update` applies successful, nonempty results with edit/concurrency checks.
 Host suites can separately own snapshots and filtered updates.
 No normal comparison writes source references.
 
@@ -72,8 +83,10 @@ Aggregate UI builds its own compiled bundle and shared config; it does not merge
 
 - [Public API](api.md): rules, attributes, runtime descriptors, and TypeScript exports.
 - [Shared macros](../internal/browser.bzl): inputs, harnesses, and execution selection.
-- [Declared execution](../internal/remote.bzl): transitions, tests, and captures.
-- [Local namespaces](../internal/local/launch.bzl): mounts and launchers.
+- [Executors](../execution/toolchain.bzl) and [platforms](../execution/platforms.bzl): isolation, tools, and worker selection.
+- [Declared execution](../internal/isolated.bzl): transitions, tests, manifests, and captures.
+- [Job file](../internal/job.bzl): the contract between Bazel rules and the launcher.
 - [UI aggregation](../internal/ui.bzl): compiled suite bundles.
-- [Runner](../runtime/runner.ts): processes, reports, and cleanup.
+- [Launcher](../launcher/src/main.rs): namespaces, processes, deadlines, merging, and cleanup.
+- [Playwright config](../runtime/config.ts): projects, reporters, and matching.
 - [Source updates](../internal/snapshots.bzl): snapshot capture and guarded writers.
