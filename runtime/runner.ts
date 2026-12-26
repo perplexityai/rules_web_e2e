@@ -13,6 +13,7 @@ import { hostBrowserEnvironment } from './host-browser.js';
 import { browserTempRoot, removeScratch, testEnvironment } from './isolation.js';
 import { remoteAppUrl } from './network.js';
 import { forwardOutput } from './output.js';
+import { pinnedChromium } from './pinned-chromium.js';
 import { parseExecutionMode, parseHostExecution } from './remote-job.js';
 import { validateChromiumVersion } from './versions.js';
 
@@ -55,7 +56,9 @@ async function run(temp: string) {
   const exportSnapshots = !visual && args.includes('--export-snapshots');
   const snapshotRelative = process.env.VRT_SNAPSHOT_RELATIVE || '';
   const snapshotCapture = process.env.VRT_SNAPSHOT_CAPTURE_OUTPUT
-    ? path.resolve(required('JS_BINARY__EXECROOT'), process.env.VRT_SNAPSHOT_CAPTURE_OUTPUT)
+    ? path.isAbsolute(process.env.VRT_SNAPSHOT_CAPTURE_OUTPUT)
+      ? process.env.VRT_SNAPSHOT_CAPTURE_OUTPUT
+      : path.resolve(required('JS_BINARY__EXECROOT'), process.env.VRT_SNAPSHOT_CAPTURE_OUTPUT)
     : undefined;
   if (!visual && update) throw new Error('E2E tests do not update baselines');
   const captureOutput = update ? process.env.VRT_CAPTURE_OUTPUT : undefined;
@@ -86,7 +89,8 @@ async function run(temp: string) {
     fileEnvironment: Record<string, string>;
     harness: string;
     tests: string[];
-    browser?: BrowserRuntime | null;
+    browser?: (BrowserRuntime & { loader: string }) | null;
+    browserLabel?: string | null;
     playwright: {
       test: string;
       core: string;
@@ -127,6 +131,18 @@ async function run(temp: string) {
   const declaredBrowser = descriptor.browser
     ? browserRuntime(inputs, descriptor.browser)
     : undefined;
+  // Local execution mounts the runtime as /lib, so the ELF interpreter already
+  // is the runtime loader; launching through it there would also hide the
+  // titles of zygote-forked renderers behind the loader's path.
+  if (declaredBrowser && descriptor.browser && execution !== 'local')
+    declaredBrowser.env.VRT_CHROMIUM_EXECUTABLE = pinnedChromium({
+      label: descriptor.browserLabel ?? descriptor.browser.root,
+      root: path.join(inputs, descriptor.browser.root),
+      executable: declaredBrowser.env.VRT_CHROMIUM_EXECUTABLE,
+      loader: descriptor.browser.loader,
+      libraryDirs: descriptor.browser.libraryDirs,
+      directory: path.join(temp, 'chromium'),
+    });
   const hostEnv =
     declaredBrowser || processOwned
       ? {}

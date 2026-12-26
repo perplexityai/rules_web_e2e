@@ -74,6 +74,7 @@ Custom execution platforms that carry workspace-specific `exec_properties` or li
 | `tags`                                    | `[]`                             | Caller test selection, cache, and execution policy; no automatic `manual` tag                                                  |
 | `timeout`                                 | `"long"`                         | Bazel test timeout; does not bound capture build actions                                                                       |
 | `shard_count`                             | `0`                              | Bazel test shards mapped to Playwright shards                                                                                  |
+| `target_compatible_with`                  | `[]`                             | Constraints set on the generated test, input, and capture targets so other platforms skip them                                 |
 | `execution_timeout_seconds`               | `180`                            | Capture/standalone invocation deadline; native tests use Bazel's deadline                                                      |
 | `network_origins` / `network_origins_env` | `[]` / `[]`                      | Legacy attributes; nonempty values rejected in every mode                                                                      |
 
@@ -103,15 +104,16 @@ Native comparison still supports Bazel filtering/sharding; `.update` captures th
 
 Host E2E/component/process targets also accept:
 
-| Attribute      | Default | Contract                                                           |
-| -------------- | ------- | ------------------------------------------------------------------ |
-| `snapshot_dir` | `None`  | Package-relative owned snapshot directory; enables `<name>.update` |
-| `snapshots`    | `[]`    | Declared baseline files; requires `snapshot_dir`                   |
+| Attribute      | Default | Contract                                                              |
+| -------------- | ------- | --------------------------------------------------------------------- |
+| `snapshot_dir` | `None`  | Package-relative owned snapshot directory; enables `<name>.update`    |
+| `snapshots`    | `[]`    | Declared baseline files read by normal tests; requires `snapshot_dir` |
 
 `--export-snapshots` writes captures and `snapshot-sources.json` beneath test outputs without editing sources; `snapshot_dir` is optional for export.
-`.update` uses a guarded Bazel source writer.
-`--@rules_web_e2e//:snapshot_filter` selects captures while preserving unselected declared snapshots; `--@rules_web_e2e//:snapshot_refresh` forces capture after environmental changes.
-Declare the entire snapshot tree.
+`.update` uses the host browser and shell environment at `bazel run` time and merges successful, nonempty captures into `snapshot_dir` under the update lock.
+Unselected and undeclared files already in `snapshot_dir` survive an update rather than blocking it; concurrent edits during capture still block application.
+`--@rules_web_e2e//:snapshot_filter` selects captures while preserving unselected snapshots; `--@rules_web_e2e//:snapshot_refresh` is accepted and forwarded to the runner (every `bazel run` already captures fresh outputs).
+Declare the entire snapshot tree in `snapshots` so normal `bazel test` sees all baselines.
 Updates/export reject Bazel filtering/sharding; VRT rejects snapshot export and uses `baseline_dir` instead.
 See [snapshot updates](e2e.md#snapshot-updates).
 
@@ -230,18 +232,18 @@ See [custom assembly](browser-runtime.md).
 
 Load `browser_runtime` from `@rules_web_e2e//playwright:defs.bzl`.
 
-| Attribute                     | Default                    | Contract                                                                                      |
-| ----------------------------- | -------------------------- | --------------------------------------------------------------------------------------------- |
-| `name` / `root`               | Required                   | Target name / single declared Linux runtime directory                                         |
-| `executable` / `node`         | Required                   | Chromium / Node paths within root                                                             |
-| `library_dirs` / `fontconfig` | Required                   | Library directory list / fontconfig directory within root                                     |
-| `arch`                        | `"x64"`                    | `"x64"` or `"arm64"`                                                                          |
-| `ffmpeg`                      | `""`                       | Optional helper path within root                                                              |
-| `loader`                      | Standard loader for `arch` | Loader path (empty selects the default); local execution requires architecture-matched loader |
-| `bash`                        | `"bin/bash"`               | Bash path; local execution uses declared shell                                                |
+| Attribute                     | Default                    | Contract                                                        |
+| ----------------------------- | -------------------------- | --------------------------------------------------------------- |
+| `name` / `root`               | Required                   | Target name / single declared Linux runtime directory           |
+| `executable` / `node`         | Required                   | Chromium / Node paths within root                               |
+| `library_dirs` / `fontconfig` | Required                   | Library directory list / fontconfig directory within root       |
+| `arch`                        | `"x64"`                    | `"x64"` or `"arm64"`                                            |
+| `ffmpeg`                      | `""`                       | Optional helper path within root                                |
+| `loader`                      | Standard loader for `arch` | Loader path (empty selects the default); Chromium runs under it |
+| `bash`                        | `"bin/bash"`               | Bash path; local execution uses declared shell                  |
 
 Descriptor paths must be relative without dot segments.
-Actiond supplies its own loader/libc/Bash; local execution uses the declared runtime layout.
+Actiond supplies its own loader/libc/Bash for Node and caller programs; local execution uses the declared runtime layout.
 `BrowserRuntimeInfo` exposes `descriptor` and `root_file`; `PlaywrightInfo` exposes `test`, `core`, `core_file`, and `version` for custom rules.
 
 ### Archive assembly

@@ -110,7 +110,7 @@ def _inputs_impl(ctx):
         "PLAYWRIGHT_BROWSERS_PATH": to_rlocation_path(ctx, browser_cache) if browser_cache else host_browser_path,
     }
     result = ctx.actions.declare_file(ctx.label.name + ".json")
-    ctx.actions.write(result, json.encode({
+    job = {
         "fileEnvironment": {name: value for name, value in file_environment.items() if value != None},
         "environment": {
             "VRT_SHELL_ENTRY": shell.entry_point,
@@ -124,7 +124,11 @@ def _inputs_impl(ctx):
             "version": runtime.version,
         },
         "browser": ctx.attr.browser[BrowserRuntimeInfo].descriptor if ctx.attr.browser else None,
-    }))
+    }
+    if ctx.attr.browser:
+        # Names the target in runtime errors about its descriptor.
+        job["browserLabel"] = str(ctx.attr.browser.label)
+    ctx.actions.write(result, json.encode(job))
     inputs = ctx.runfiles(files = [result, harness] + ([ctx.file.capture_manifest] if ctx.file.capture_manifest else []) + ([browser_cache] if browser_cache else []))
     compiled_inputs = ctx.attr.tests + [ctx.attr.config, ctx.attr.matching, ctx.attr.server, ctx.attr.shell]
     unfiltered_inputs = [ctx.attr.playwright, ctx.attr.browser] + ctx.attr.sources
@@ -220,7 +224,8 @@ def browser_test(
         execution_timeout_seconds = 180,
         args = [],
         exec_properties = {},
-        runtime_only = True):
+        runtime_only = True,
+        target_compatible_with = []):
     """Internal common implementation; public wrappers select the test mode."""
     visual = mode in ["visual", "visual-spec"]
     component = mode == "component"
@@ -280,11 +285,12 @@ def browser_test(
             name = name + "_matching",
             options = matching,
             tags = tags,
+            target_compatible_with = target_compatible_with,
         )
         matching = ":" + name + "_matching"
     if host_browsers:
         data = data + [host_browsers]
-    js_library(name = name + "_sources", srcs = baselines + snapshots, data = data, copy_data_to_bin = not process_owned)
+    js_library(name = name + "_sources", srcs = baselines + snapshots, data = data, copy_data_to_bin = not process_owned, target_compatible_with = target_compatible_with)
     _inputs(
         name = name + "_inputs",
         suite_name = name,
@@ -302,6 +308,7 @@ def browser_test(
         sources = ":" + name + "_sources",
         mode = mode,
         runtime_only = runtime_only,
+        target_compatible_with = target_compatible_with,
     )
     common = dict(
         copy_data_to_bin = False,
@@ -327,7 +334,7 @@ def browser_test(
         if not process_owned and not host_browsers and key not in env and key not in env_inherit
     ]
     if browser:
-        remote_browser_test(name, browser, common["env"], args, tags, timeout, data, target_platform, visual, target_arch, worker_sha256, host_vrt, execution, exec_properties, shard_count)
+        remote_browser_test(name, browser, common["env"], args, tags, timeout, data, target_platform, visual, target_arch, worker_sha256, host_vrt, execution, exec_properties, shard_count, target_compatible_with)
         return
 
     # A remote executor would receive the caller's inherited values, often
@@ -351,8 +358,9 @@ def browser_test(
         timeout = timeout,
         shard_count = shard_count,
         exec_properties = exec_properties,
+        target_compatible_with = target_compatible_with,
         **host
     )
 
     if snapshot_dir:
-        snapshot_update(name, snapshot_dir, common, args, tags, snapshots)
+        snapshot_update(name, snapshot_dir, common, args, tags)

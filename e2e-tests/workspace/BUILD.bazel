@@ -403,7 +403,10 @@ visual_test(
     tests = ":actiond_deadline_specs",
     baseline_dir = "__actiond_deadline__",
     data = ["deadline-preload.js"],
-    env = {"NODE_OPTIONS": "--import=./$(execpath deadline-preload.js)"},
+    # NODE_OPTIONS applies to the runner itself, which starts in the execroot where
+    # capture inputs are not staged. Find the preload in the runfiles tree instead.
+    # The value cannot contain spaces.
+    env = {"NODE_OPTIONS": "--import=data:text/javascript,await(import('file://'+process.env.RUNFILES_DIR+'/$(rlocationpath deadline-preload.js)'))"},
     execution_timeout_seconds = 15,
 )
 

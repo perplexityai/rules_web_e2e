@@ -104,6 +104,7 @@ js_library(
         "network.js",
         "output.js",
         "package.json",
+        "pinned-chromium.js",
         "process-shell.js",
         "remote-job.js",
         "server.js",
@@ -155,6 +156,16 @@ filegroup(
     name = "remote_runner_entry",
     srcs = ["remote-runner.js"],
     visibility = ["//visibility:public"],
+)
+
+js_test(
+    name = "pinned_chromium_test",
+    size = "small",
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
+    entry_point = "pinned-chromium.test.js",
 )
 
 js_test(
@@ -418,4 +429,30 @@ filegroup(
     name = "snapshot_result_entry",
     srcs = ["snapshot-result-entry.js"],
     visibility = ["//visibility:public"],
+)
+
+js_library(
+    name = "snapshot_update_files",
+    srcs = [
+        "baselines.js",
+        "package.json",
+        "snapshot-update.js",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "snapshot_update_entry",
+    srcs = ["snapshot-update-entry.js"],
+    visibility = ["//visibility:public"],
+)
+
+js_test(
+    name = "snapshot_update_test",
+    size = "small",
+    data = [
+        "package.json",
+        ":test_typecheck",
+    ],
+    entry_point = "snapshot-update.test.js",
 )
