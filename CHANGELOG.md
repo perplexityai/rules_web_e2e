@@ -26,6 +26,15 @@ Select compiled specs through the Bazel target's `tests` attribute. Use separate
 Bazel targets for independent suites and suite-owned fixtures for setup; see
 [the migration examples](docs/e2e.md#suite-selection-belongs-to-bazel).
 
+## 4.0.1 (2026-12-27)
+
+## What's Changed
+* ci: release prebuilt launchers from launcher-v* tags by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/190
+* fix: download a prebuilt launcher by default by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/192
+
+
+**Full Changelog**: https://github.com/perplexityai/rules_web_e2e/compare/v4.0.0...v4.0.1
+
 ## 4.0.0 (2026-12-27)
 
 ## What's Changed
