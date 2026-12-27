@@ -26,6 +26,27 @@ Select compiled specs through the Bazel target's `tests` attribute. Use separate
 Bazel targets for independent suites and suite-owned fixtures for setup; see
 [the migration examples](docs/e2e.md#suite-selection-belongs-to-bazel).
 
+## 4.0.0 (2026-12-27)
+
+## What's Changed
+* ci: prefer the Bazel musl mirror for nested actiond worker builds by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/179
+* test(platforms): accept package validation from validation output groups by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/178
+* fix(deps): bump llvm to 0.8.28 for mirrored musl sources by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/177
+* test(e2e): check public .update target instead of internal snapshot_capture by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/180
+* test(platforms): give browser_runtime fixtures a minimal runtime layout by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/176
+* test(platforms): require package validation as a validation action by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/181
+* test(e2e): rely on browser_runtime's default loader for each arch by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/182
+* test(platforms): drop direct job input assertion for VrtCapture by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/183
+* test(e2e): load the deadline preload from runfiles by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/185
+* ci: run Linux Bazel tests on BuildBuddy Workflows by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/184
+* build: add Rust toolchain for the browser launcher by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/186
+* feat: run browser tests through one native launcher by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/187
+* docs: use neutral wording in changelog and tooling comments by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/188
+* test(ui): run web_e2e_ui from an external module by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/189
+
+
+**Full Changelog**: https://github.com/perplexityai/rules_web_e2e/compare/v3.12.0...v4.0.0
+
 ## 3.12.0 (2026-12-21)
 
 ## What's Changed
