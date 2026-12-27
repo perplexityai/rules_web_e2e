@@ -76,6 +76,10 @@ def _common_directory(files):
         common.append(parts[0][i])
     return common
 
+def runfiles_import(ctx, file, importer):
+    """Relative import between runfiles, where external repositories are siblings of the main one."""
+    return "./" + relative_file(to_rlocation_path(ctx, file), to_rlocation_path(ctx, importer))
+
 def _inputs_impl(ctx):
     tests = []
     suite_runfiles = []
@@ -171,7 +175,7 @@ def _inputs_impl(ctx):
         output = launcher,
         substitutions = {
             "%{bundle}": json.encode(to_rlocation_path(ctx, bundle)),
-            "%{resolver}": json.encode("./" + relative_file(ctx.file._resolver.path, launcher.path)),
+            "%{resolver}": json.encode(runfiles_import(ctx, ctx.file._resolver, launcher)),
             "%{workspace}": json.encode(ctx.workspace_name),
         },
     )

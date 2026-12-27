@@ -1,5 +1,8 @@
 load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_library")
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
+load(":ui_test.bzl", "ui_tests")
+
+ui_tests(name = "ui_tests")
 
 string_setting(
     name = "ui_platform",
