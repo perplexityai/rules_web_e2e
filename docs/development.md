@@ -56,4 +56,6 @@ Consumers download the launcher pinned in [`launcher/versions.bzl`](../launcher/
    The [launcher release workflow](../.github/workflows/launcher-release.yml) builds, checks and publishes the binaries.
 3. Set `VERSION` and `SHA256` in `launcher/versions.bzl` from the release's `SHA256SUMS`.
 
+Each `vX.Y.Z` module release also carries the binaries and `SHA256SUMS` of the launcher release it pins.
+
 When the rules and the launcher must change together, for example in the job file format, do not release the module between steps 1 and 3.
