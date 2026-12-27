@@ -15,7 +15,7 @@ Playwright owns fixtures, contexts, assertions, and screenshot comparison.
 | Consumer CI        | Worker/browser provisioning, environment parity, scheduling, uploads, and baseline review              |
 
 Frameworks, bundlers, providers, authentication, and deployment conventions stay in the consumer repository.
-The launcher is a static Rust binary; browser runtime/build tools use TypeScript, rules_ts, and rules_js.
+The launcher is a Rust binary, static on Linux and [prebuilt by default](dependencies.md#launcher-binary); browser runtime/build tools use TypeScript, rules_ts, and rules_js.
 
 ## Execution paths
 

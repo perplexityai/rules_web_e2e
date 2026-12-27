@@ -1,7 +1,7 @@
 name: module-release
 
-# Releases the `rules_web_e2e` Bazel module to GitHub Releases and submits it
-# to the Bazel Central Registry.
+# Releases the `rules_web_e2e` Bazel module to GitHub Releases, attaches
+# the launcher binaries that it pins, and submits it to the Bazel Central Registry.
 #
 # Tag scheme: `vX.Y.Z`.
 #
@@ -41,6 +41,28 @@ jobs:
       release_files: rules_web_e2e-*.tar.gz
       prerelease: false
       tag_name: ${{ inputs.tag || github.ref_name }}
+
+  # Attach the launchers that this version of the rules downloads, not a rebuild of them.
+  attach-launchers:
+    name: Attach launchers
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - name: Download the pinned launchers
+        run: .github/scripts/download_launchers.sh dist
+      - name: Upload them to the release
+        run: gh release upload "$TAG" dist/* --clobber
 
   publish-to-bcr:
     needs: release

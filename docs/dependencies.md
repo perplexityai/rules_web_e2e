@@ -31,3 +31,31 @@ Consumers own their framework versions, plugins, lockfiles, and strict TypeScrip
 React example tested integration; other frameworks must implement gallery renderer and validate their own compatibility.
 
 See [Renovate maintenance](renovate.md) for automated groups and coordinated upgrades.
+
+## Launcher binary
+
+The rules download a prebuilt launcher for Linux and macOS, on amd64 and arm64, and fetch only the ones a build uses.
+[`launcher/versions.bzl`](../launcher/versions.bzl) pins its release and checksums.
+Consumers need no Rust toolchain.
+
+To build it from source instead, register a Rust toolchain in your `MODULE.bazel`:
+
+```starlark
+bazel_dep(name = "rules_rs", version = "0.1.3")
+
+toolchains = use_extension("@rules_rs//rs/toolchains:module_extension.bzl", "toolchains")
+toolchains.toolchain(
+    name = "rust_toolchains",
+    edition = "2024",
+    version = "1.100.1",
+)
+use_repo(toolchains, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//...")
+```
+
+Then set the flag in `.bazelrc`:
+
+```
+common --@rules_web_e2e//launcher:from_source
+```
