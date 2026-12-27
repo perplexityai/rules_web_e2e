@@ -1,5 +1,6 @@
 load("@aspect_rules_js//js:defs.bzl", "js_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("@rules_web_e2e//e2e:defs.bzl", "web_e2e_test", "web_e2e_ui")
 load("@rules_web_e2e//worker:runfiles.bzl", "WORKER_REPOSITORY")
 
 sh_test(
@@ -38,4 +39,35 @@ js_test(
     ],
     entry_point = "@rules_web_e2e//worker:inputs_test.js",
     patch_node_fs = False,
+)
+
+# The launcher must find its helpers when the rules are an external module.
+[
+    web_e2e_test(
+        name = feature + "_test",
+        config = "@rules_web_e2e//tests/ui:config",
+        tags = ["manual"],
+        tests = "@rules_web_e2e//tests/ui:" + feature + "_specs",
+    )
+    for feature in [
+        "auth",
+        "billing",
+    ]
+]
+
+web_e2e_ui(
+    name = "ui",
+    config = "@rules_web_e2e//tests/ui:config",
+    suites = [
+        ":auth_test",
+        ":billing_test",
+    ],
+)
+
+sh_test(
+    name = "ui_discovery_test",
+    size = "small",
+    srcs = ["@rules_web_e2e//tests/ui:discovery_test.sh"],
+    args = ["$(rootpath :ui)"],
+    data = [":ui"],
 )

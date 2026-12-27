@@ -32,9 +32,12 @@ ts_project(
     ],
 )
 
+exports_files(["discovery_test.sh"])
+
 js_library(
     name = "config",
     srcs = ["ui.config.js"],
+    visibility = ["//visibility:public"],
     deps = [":compiled"],
 )
 
@@ -42,6 +45,7 @@ js_library(
     js_library(
         name = feature + "_specs",
         srcs = [feature + ".spec.js"],
+        visibility = ["//visibility:public"],
         deps = [":compiled"],
     )
     for feature in [
