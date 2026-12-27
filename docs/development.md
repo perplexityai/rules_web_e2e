@@ -46,3 +46,14 @@ Prepare archive locally for existing tag:
 
 `module-release` workflow accepts existing tag through manual dispatch for retries.
 Running local preparation script does not publish release.
+
+### Launcher releases
+
+Consumers download the launcher pinned in [`launcher/versions.bzl`](../launcher/versions.bzl), so launcher changes reach them only after a new launcher release:
+
+1. Merge the change in `launcher/src`.
+2. Tag that commit on `main` as `launcher-vX.Y.Z` once its CI has passed.
+   The [launcher release workflow](../.github/workflows/launcher-release.yml) builds, checks and publishes the binaries.
+3. Set `VERSION` and `SHA256` in `launcher/versions.bzl` from the release's `SHA256SUMS`.
+
+When the rules and the launcher must change together, for example in the job file format, do not release the module between steps 1 and 3.

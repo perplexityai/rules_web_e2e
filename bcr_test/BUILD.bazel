@@ -71,3 +71,11 @@ sh_test(
     args = ["$(rootpath :ui)"],
     data = [":ui"],
 )
+
+sh_test(
+    name = "launcher_test",
+    size = "small",
+    srcs = ["launcher_test.sh"],
+    args = ["$(rootpath @rules_web_e2e//launcher:target)"],
+    data = ["@rules_web_e2e//launcher:target"],
+)

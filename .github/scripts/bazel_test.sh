@@ -25,5 +25,6 @@ bazel_in . test //... //tests/process:owned_test //tests/process:without_config_
 bazel_in . shutdown
 bazel_in bcr_test build @rules_web_e2e//:distribution //...
 bazel_in bcr_test test //...
+bazel_in bcr_test test //... --config=launcher_from_source
 bazel_in bcr_test shutdown
 bazel_in examples/preset test //... --test_output=errors

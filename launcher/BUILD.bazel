@@ -1,5 +1,6 @@
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load(":prebuilt.bzl", "launcher_binary")
 load(":static.bzl", "LINUX_CPUS", "static_launcher")
 
 SRCS = [
@@ -33,6 +34,12 @@ rust_binary(
     deps = DEPS,
 )
 
+launcher_binary(
+    name = "binary",
+    source = ":launcher",
+    visibility = ["//visibility:public"],
+)
+
 rust_test(
     name = "launcher_test",
     size = "small",
@@ -53,20 +60,20 @@ rust_test(
 [
     static_launcher(
         name = "linux_" + arch,
-        binary = ":launcher",
+        binary = ":binary",
         target_arch = arch,
         visibility = ["//visibility:public"],
     )
     for arch in LINUX_CPUS
 ]
 
-# The launcher for programs on the target platform; only macOS needs a native build.
+# The launcher for programs on the target platform; only Linux needs a static one.
 alias(
     name = "target",
     actual = select({
         "//internal/test_tools:linux_aarch64": ":linux_arm64",
         "//internal/test_tools:linux_x86_64": ":linux_x64",
-        "//conditions:default": ":launcher",
+        "//conditions:default": ":binary",
     }),
     visibility = ["//visibility:public"],
 )

@@ -1,5 +1,7 @@
 build --registry=https://bcr.bazel.build
 build --show_result=0
+# Test the launcher in this checkout; consumer workspaces use the released one.
+build --//launcher:from_source
 test --test_output=errors
 
 try-import %workspace%/.bazelrc.user
