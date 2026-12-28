@@ -20,6 +20,18 @@ bazel_in() {
   (cd "$root/$directory" && bazel "--bazelrc=$work/bazelrc" "--output_base=$work/${directory//[.\/]/_}" "$@")
 }
 
+# BuildBuddy saves the runner's disk for later runs, so leftover output bases would fill it.
+clean_up() {
+  local directory
+  for directory in . bcr_test examples/preset; do
+    bazel_in "$directory" shutdown || true
+  done
+  # Bazel makes some outputs read-only.
+  chmod -R u+rwX "$work" || true
+  rm -rf "$work" || echo "Could not delete $work" >&2
+}
+trap clean_up EXIT
+
 bazel_in . build //...
 bazel_in . test //... //tests/process:owned_test //tests/process:without_config_test //tests/process:timeout_contract_test
 bazel_in . shutdown
