@@ -146,4 +146,7 @@ test('requires stable Playwright >= 1.63 with matching test and core packages', 
     assert.throws(() => validatePlaywrightVersions(version, version, version), />= 1.63/);
   assert.throws(() => validatePlaywrightVersions('1.64.0', '1.63.0', '1.64.0'), /mismatch/);
   assert.throws(() => validatePlaywrightVersions('1.64.0', '1.64.0', '1.63.0'), /mismatch/);
+  assert.equal(validatePlaywrightVersions(undefined, '1.65.1', '1.65.1'), '1.65.1');
+  assert.throws(() => validatePlaywrightVersions(undefined, '1.65.1', '1.63.0'), /mismatch/);
+  assert.throws(() => validatePlaywrightVersions(undefined, '1.62.9', '1.62.9'), />= 1.63/);
 });

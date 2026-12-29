@@ -2,6 +2,7 @@ exports_files([
     "jammy_20260901.json",
     "jammy_20260901_chromium.json",
     "linux_amd64_20260921.json",
+    "linux_amd64_20261228.json",
     "noble_20260901.json",
     "noble_20260901_arm64.json",
     "noble_20260901_chromium.json",

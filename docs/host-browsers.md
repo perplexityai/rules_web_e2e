@@ -168,7 +168,7 @@ An optional `chromium` directory (`chromium-<revision>`) gets the same launcher 
 It requires `linux_chromium_runtime(full_chromium = True)`, whose preset adds the libraries the headless shell does not load.
 `chromium-headless-shell/` and `chromium/` alias both directories for callers that launch Chromium without Playwright.
 
-To upgrade, change caller's Chromium pin and compatible Playwright npm packages (including `playwright_runtime(version = ...)`).
+To upgrade, change caller's Chromium pin and compatible Playwright npm packages (including `playwright_runtime(version = ...)` when set).
 Update `rules_browsers` catalog pin if necessary.
 Select FFmpeg download revision listed in new Playwright package's `browsers.json`; helper handles its cache directory name.
 Re-run host and VRT suites and review any intentional baseline changes.

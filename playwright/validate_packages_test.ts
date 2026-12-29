@@ -41,3 +41,28 @@ test('only matching, readable package metadata produces a validation output', (t
     assert(!fs.existsSync(output));
   }
 });
+
+test('an unset version is read from the packages, which must still match', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'packages-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const output = path.join(root, 'validated.json');
+  const run = (testVersion: string, coreVersion: string) => {
+    for (const [dir, version] of [
+      ['test', testVersion],
+      ['core', coreVersion],
+    ]) {
+      fs.mkdirSync(path.join(root, dir), { recursive: true });
+      fs.writeFileSync(path.join(root, dir, 'package.json'), JSON.stringify({ version }));
+    }
+    validate(path.join(root, 'test'), path.join(root, 'core'), '', output);
+  };
+  for (const [a, b, error] of [
+    ['1.65.1', '1.63.0', /mismatch: test 1\.65\.1, core 1\.63\.0/],
+    ['1.62.0', '1.62.0', />= 1\.63\.0/],
+  ] as const) {
+    assert.throws(() => run(a, b), error);
+    assert(!fs.existsSync(output));
+  }
+  run('1.65.1', '1.65.1');
+  assert.deepEqual(JSON.parse(fs.readFileSync(output, 'utf8')), { version: '1.65.1' });
+});

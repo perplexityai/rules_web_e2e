@@ -2,7 +2,10 @@
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
-_RELEASES = {"20260921": Label("//playwright/presets:linux_amd64_20260921.json")}
+_RELEASES = {
+    "20260921": Label("//playwright/presets:linux_amd64_20260921.json"),
+    "20261228": Label("//playwright/presets:linux_amd64_20261228.json"),
+}
 
 def _browser_impl(ctx):
     ctx.file("manifest.json", ctx.attr.manifest)

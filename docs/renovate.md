@@ -12,7 +12,7 @@ This repo does not commit `MODULE.bazel.lock` files.
 
 These upgrades remain coordinated maintenance:
 
-- Playwright, its default runtime version, and new checksum-pinned browser presets.
+- Playwright and new checksum-pinned browser presets.
   Published preset manifests remain immutable; validate captures and review baselines.
 - Worker manifests and source pins; the `actiond_linux_amd64` platform reads its digest from the manifest.
 - Patched test-tool archives and their BCR overlays.

@@ -1,15 +1,18 @@
+/** Return the packages' shared version, which must equal `configured` when set. */
 export function validatePlaywrightVersions(
-  configured: string,
+  configured: string | undefined,
   testVersion: string,
   coreVersion: string,
-): void {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(configured);
+): string {
+  const version = configured ?? testVersion;
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (!match || +match[1] < 1 || (+match[1] === 1 && +match[2] < 63))
     throw new Error('Playwright >= 1.63.0 (stable release) is required');
-  if (testVersion !== configured || coreVersion !== configured)
+  if (testVersion !== version || coreVersion !== version)
     throw new Error(
-      `Playwright version mismatch: configured ${configured}, test ${testVersion}, core ${coreVersion}`,
+      `Playwright version mismatch: ${configured ? `configured ${configured}, ` : ''}test ${testVersion}, core ${coreVersion}`,
     );
+  return version;
 }
 
 /** Require the browser tested by the selected Playwright package. */

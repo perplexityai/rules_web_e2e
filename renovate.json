@@ -47,7 +47,7 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "Playwright upgrades require a matching new browser preset and default runtime version",
+      "description": "Playwright upgrades require a matching new browser preset",
       "matchPackageNames": ["@playwright/test", "playwright", "playwright-core"],
       "enabled": false
     },

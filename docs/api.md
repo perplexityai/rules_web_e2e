@@ -83,7 +83,7 @@ The platform's properties apply to tests, catalog discovery, and captures.
 | `base_url`                  | `None`                      | Existing HTTP(S) URL; caller owns readiness and lifetime                                                                                                                                                                                                                                                   |
 | `base_url_env`              | `None`                      | URL variable; automatically inherited on host, explicitly set in `env` with `browser`                                                                                                                                                                                                                      |
 | `config`                    | Generated defaults          | One compiled `.js`/`.mjs` Playwright config                                                                                                                                                                                                                                                                |
-| `playwright`                | Rules' pinned 1.63.0        | `playwright_runtime` using the same packages as specs/config                                                                                                                                                                                                                                               |
+| `playwright`                | Rules' installed packages   | `playwright_runtime` using the same packages as specs/config                                                                                                                                                                                                                                               |
 | `browser`                   | `None`                      | `BrowserRuntimeInfo` target; selects declared Linux execution                                                                                                                                                                                                                                              |
 | `host_browsers`             | `None`                      | Host cache directory or `playwright_browsers_path` runfiles tree; see [host browsers](host-browsers.md)                                                                                                                                                                                                    |
 | `executor`                  | First matching platform     | `@rules_web_e2e//execution:actiond`, `:local`, or `:rbe`; requires `browser`                                                                                                                                                                                                                               |
@@ -217,19 +217,20 @@ Isolated serving rejects links outside the asset directory; host serving permits
 
 Load `playwright_runtime` from `@rules_web_e2e//playwright:defs.bzl`.
 
-| Attribute       | Default    | Contract                                                              |
-| --------------- | ---------- | --------------------------------------------------------------------- |
-| `name`          | Required   | Runtime target                                                        |
-| `test` / `core` | Required   | Single package directories for `@playwright/test` / `playwright-core` |
-| `version`       | `"1.63.0"` | Stable `major.minor.patch` >=1.63.0                                   |
+| Attribute       | Default  | Contract                                                              |
+| --------------- | -------- | --------------------------------------------------------------------- |
+| `name`          | Required | Runtime target                                                        |
+| `test` / `core` | Required | Single package directories for `@playwright/test` / `playwright-core` |
+| `version`       | Unset    | Exact `major.minor.patch` >=1.63.0; unset uses the packages' version  |
 
+`test` and `core` must always have the same version, >=1.63.0.
 Bazel checks package versions at build time; execution checks package identity and Chromium.
 Consumer imports must resolve the selected package graph.
 
 ### Browser presets
 
 Use `browser_presets` from `@rules_web_e2e//playwright:extensions.bzl` in `MODULE.bazel`, then `linux_amd64(name, release)` and `use_repo`.
-Release `"20260921"` supplies a complete pinned runtime as `@name//:browser` and its manifest as `@name//:manifest.json`.
+Releases `"20260921"` (Playwright 1.63.0) and `"20261228"` (Playwright 1.65.1) each supply a complete pinned runtime as `@name//:browser` and its manifest as `@name//:manifest.json`.
 Name/release are required; unknown releases and duplicate repository names fail.
 See [preset setup](browser-runtime.md#basic-versioned-preset).
 
@@ -269,6 +270,7 @@ Load `browser_runtime` from `@rules_web_e2e//playwright:defs.bzl`.
 Descriptor paths must be relative without dot segments.
 Actiond supplies its own loader/libc/Bash for Node and caller programs; local execution uses the declared runtime layout.
 `BrowserRuntimeInfo` exposes `descriptor` and `root_file`; `PlaywrightInfo` exposes `test`, `core`, `core_file`, and `version` for custom rules.
+`version` is `None` when `playwright_runtime` leaves it unset, because the packages are read only at build time.
 
 ### Archive assembly
 

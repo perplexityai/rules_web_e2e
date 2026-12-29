@@ -5,6 +5,7 @@ load(":archive.bzl", "browser_runtime_archive")
 load(":layout_test.bzl", "layout_tests")
 load(":runtime_test.bzl", "browser_runtime_tests")
 load(":test_tools.bzl", "bsd_tar")
+load(":version_test.bzl", "playwright_version_tests")
 
 layout_tests(name = "layout_tests")
 
@@ -28,6 +29,26 @@ browser_runtime_archive(
     archive = ":archive_fixture",
     files = {"package.json": "extra.json"},
     paths = {package_name() + "/package.json": "metadata.json"},
+)
+
+tar(
+    name = "package_archive_fixture",
+    testonly = True,
+    srcs = ["testdata/playwright_package/package.json"],
+    compress = "xz",
+)
+
+browser_runtime_archive(
+    name = "package_fixture",
+    testonly = True,
+    archive = ":package_archive_fixture",
+    paths = {package_name() + "/testdata/playwright_package/package.json": "package.json"},
+)
+
+playwright_version_tests(
+    name = "playwright_version_tests",
+    package = ":package_fixture",
+    version = "1.65.1",
 )
 
 exports_files([

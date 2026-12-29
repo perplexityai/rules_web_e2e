@@ -12,6 +12,7 @@ use_repo(browsers, "web_browser")
 
 Set `browser = "@web_browser//:browser"` on visual or isolated interaction targets.
 Release `20260921` pins Chromium 153.0.8010.12, Node 24.14.0, and Noble `20260901` libraries/fonts; use Playwright 1.63.0 in consuming project.
+Release `20261228` pins Chromium 159.0.8154.6 with the same Node and libraries/fonts; use it with Playwright 1.65.1.
 `@web_browser//:manifest.json` records selected versions and archive checksums.
 New environments get new release identifiers; existing presets do not move.
 Downloads lazy.
