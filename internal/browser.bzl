@@ -222,14 +222,19 @@ def _check_options(
         placement,
         env,
         env_inherit,
+        test_env_inherit,
         execution_timeout_seconds):
     visual = mode in ["visual", "visual-spec"]
     if visual and not browser:
         fail("VRT requires browser = <caller-owned browser_runtime target>")
     if placement and not browser:
         fail("%s select a browser executor and require browser" % ", ".join(placement))
-    if browser and env_inherit:
+    if browser and (env_inherit or test_env_inherit != None):
         fail("Isolated browser tests require explicit env values instead of env_inherit")
+    if type(test_env_inherit) == "list":
+        missing = [key for key in test_env_inherit if key not in env_inherit]
+        if missing:
+            fail("test_env_inherit names must also be listed in env_inherit so the launcher forwards them: %s" % ", ".join(missing))
     if browser and base_url_env and base_url_env not in env:
         fail("base_url_env must have an explicit env value when browser is set")
     if mode == "process" and (browser or server or shell or base_url or base_url_env):
@@ -281,6 +286,7 @@ def browser_test(
         data = [],
         env = {},
         env_inherit = [],
+        test_env_inherit = None,
         tags = [],
         timeout = "long",
         shard_count = 0,
@@ -308,9 +314,12 @@ def browser_test(
         placement = [option for option, value in {"executor": executor, "arch": arch, "platform": platform}.items() if value],
         env = env,
         env_inherit = env_inherit,
+        test_env_inherit = test_env_inherit,
         execution_timeout_seconds = execution_timeout_seconds,
     )
     if base_url_env and base_url_env not in env and base_url_env not in env_inherit:
+        if test_env_inherit != None:
+            fail("base_url_env must be in env or env_inherit when test_env_inherit is set")
         env_inherit = env_inherit + [base_url_env]
     if type(matching) == "dict":
         matching_config(
@@ -389,8 +398,8 @@ def browser_test(
 
     # A remote executor would receive the caller's inherited values, often
     # credentials, in the action it stores and runs. PLAYWRIGHT_BROWSERS_PATH
-    # carries none.
-    host_tags = ["no-remote-exec"] if env_inherit and "no-remote-exec" not in tags else []
+    # carries none. A caller passing test_env_inherit guards those values itself.
+    host_tags = ["no-remote-exec"] if test_env_inherit == None and env_inherit and "no-remote-exec" not in tags else []
 
     # UI collection needs the descriptor, not a separate copy of the test runtime.
     # Leave configurable data intact: Bazel does not support nested selects.
@@ -403,7 +412,7 @@ def browser_test(
         name = name,
         patch_node_fs = True,
         args = args,
-        env_inherit = browser_env_inherit + env_inherit,
+        env_inherit = browser_env_inherit + (env_inherit if test_env_inherit == None else test_env_inherit),
         tags = [{"component": "component_browser_test", "e2e": "e2e_test", "process": "browser_process_test"}[mode]] + tags + host_tags,
         timeout = timeout,
         shard_count = shard_count,
