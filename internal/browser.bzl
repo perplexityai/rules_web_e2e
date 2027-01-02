@@ -418,7 +418,7 @@ def browser_test(
         shard_count = shard_count,
         exec_properties = exec_properties,
         target_compatible_with = target_compatible_with,
-        **host
+        **host,
     )
 
     if snapshot_dir:

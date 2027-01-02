@@ -100,7 +100,7 @@ def linux_chromium_runtime(name, arch = "x64", system = None, full_chromium = Fa
         arch = arch,
         full_chromium = full_chromium,
         system = ":" + name + "_system",
-        **kwargs
+        **kwargs,
     )
 
 def _installation_impl(ctx):

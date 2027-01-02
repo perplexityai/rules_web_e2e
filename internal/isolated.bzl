@@ -261,7 +261,7 @@ def isolated_browser_test(
         tags = ["visual_test" if visual else "browser_test"] + tags,
         timeout = timeout,
         shard_count = shard_count,
-        **launch
+        **launch,
     )
     if not visual:
         return
@@ -272,6 +272,6 @@ def isolated_browser_test(
         manifest = manifest,
         shards = max(shard_count or 1, 1),
         tags = ["manual"] + [tag for tag in tags if tag != "manual"],
-        **execution
+        **execution,
     )
     source_update(name, capture, "artifacts/reference", baseline_dir, visual = True, target_compatible_with = target_compatible_with)

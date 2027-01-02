@@ -139,7 +139,7 @@ def runtime_inputs_tests():
             server = ":runtime_server",
             tags = ["manual"],
             data = [":runtime_specs/source.ts"] if policy == "explicit_data" else [],
-            **options
+            **options,
         )
         _runtime_inputs_test(
             name = name + "_test",
