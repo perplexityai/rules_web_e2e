@@ -47,7 +47,7 @@ bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
 
 # Pinned so Starlark formatting stays reproducible.
-bazel_dep(name = "buildifier_prebuilt", version = "8.2.1.2", dev_dependency = True)
+bazel_dep(name = "buildifier_prebuilt", version = "10.3.0.2", dev_dependency = True)
 
 runtime_input_files = use_repo_rule("//tests:runtime_inputs_repo.bzl", "runtime_inputs_repo")
 

@@ -39,12 +39,12 @@ def playwright_version_tests(name, package, version):
             # Unsupported versions fail analysis, so wildcard builds must skip them.
             tags = ["manual"],
             test = package,
-            **({"version": value} if value else {})
+            **({"version": value} if value else {}),
         )
         test(
             name = runtime + "_test",
             target_under_test = ":" + runtime,
-            **({"version": value or ""} if test == _version_test else {})
+            **({"version": value or ""} if test == _version_test else {}),
         )
         tests.append(":" + runtime + "_test")
     native.test_suite(name = name, tests = tests)

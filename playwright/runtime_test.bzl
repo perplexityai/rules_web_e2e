@@ -30,7 +30,7 @@ def browser_runtime_tests(name):
             library_dirs = ["lib"],
             fontconfig = "etc/fonts/fonts.conf",
             arch = arch,
-            **({"loader": loader} if loader != None else {})
+            **({"loader": loader} if loader != None else {}),
         )
         _loader_test(name = runtime + "_test", target_under_test = ":" + runtime, loader = expected)
         tests.append(":" + runtime + "_test")
