@@ -26,6 +26,15 @@ Select compiled specs through the Bazel target's `tests` attribute. Use separate
 Bazel targets for independent suites and suite-owned fixtures for setup; see
 [the migration examples](docs/e2e.md#suite-selection-belongs-to-bazel).
 
+## 4.1.0 (2027-01-02)
+
+## What's Changed
+* ci: delete build files after BuildBuddy runs by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/193
+* build: bump buildifier_prebuilt to 10.3.0.2 by @longlho in https://github.com/perplexityai/rules_web_e2e/pull/196
+
+
+**Full Changelog**: https://github.com/perplexityai/rules_web_e2e/compare/v4.0.1...v4.1.0
+
 ## 4.0.1 (2026-12-27)
 
 ## What's Changed
